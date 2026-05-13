@@ -18,6 +18,7 @@ subdirs-$(CONFIG_WIDEVINE_PROVISION) += widevine
 depthcharge-y += boot_info.c
 depthcharge-y += firmware_id.c
 depthcharge-y += load_kernel.c
+depthcharge-$(CONFIG_LP_ECBFS) += ecbfs.c
 depthcharge-y += nvdata.c
 depthcharge-y += stages.c
 depthcharge-y += ui.c
