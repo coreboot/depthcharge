@@ -349,6 +349,23 @@ static vb2_error_t log_page_prev_anchor(struct ui_context *ui)
 	return log_page_anchor(ui, -1);
 }
 
+static vb2_error_t log_dump_uart_action(struct ui_context *ui)
+{
+	if (!ui->firmware_log_str || !lib_sysinfo.cb_serial)
+		return VB2_SUCCESS;
+
+	if (!lib_sysinfo.has_serial_console) {
+		serial_console_init();
+		console_remove_output_driver(serial_putchar);
+	}
+	for (const char *p = ui->firmware_log_str; *p; p++)
+		serial_putchar(*p);
+	while (havekey())
+		getchar();
+
+	return VB2_SUCCESS;
+}
+
 static vb2_error_t log_screen_action_impl(
 	struct ui_context *ui,
 	vb2_error_t (*exit_action)(struct ui_context *ui))
@@ -386,6 +403,10 @@ static vb2_error_t log_screen_action_impl(
 		break;
 	case UI_KEY_NEXT_ANCHOR:
 		action = log_page_next_anchor;
+		break;
+	case UI_KEY_DUMP_LOG_UART:
+		if (ui->state->screen->id == UI_SCREEN_FIRMWARE_LOG)
+			action = log_dump_uart_action;
 		break;
 	}
 

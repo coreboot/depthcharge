@@ -20,3 +20,11 @@ void console_write(const void *buffer, size_t count)
 	for (ptr = buffer; (void *)ptr < buffer + count; ptr++)
 		print_message("%c", *ptr);
 }
+
+__weak void serial_console_init(void)
+{
+}
+
+__weak void serial_putchar(unsigned int c)
+{
+}

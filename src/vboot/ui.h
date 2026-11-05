@@ -277,6 +277,8 @@
 #define UI_KEY_PREV_ANCHOR		UI_KEY_CTRL('Z')
 /* Jump to the next anchor in the log screen */
 #define UI_KEY_NEXT_ANCHOR		UI_KEY_CTRL('X')
+/* P for Print firmware log over UART */
+#define UI_KEY_DUMP_LOG_UART		UI_KEY_CTRL('P')
 /* Enter fastboot */
 #define UI_KEY_DEV_FASTBOOT		UI_KEY_CTRL('F')
 

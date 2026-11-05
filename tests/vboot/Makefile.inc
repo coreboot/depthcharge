@@ -88,6 +88,7 @@ ui-broken-test-srcs += tests/vboot/ui-broken-test.c
 ui-broken-test-srcs += src/vboot/ui.c
 ui-broken-test-srcs := $(filter-out tests/mocks/libpayload/cbmem_console.c, \
 	$(ui-broken-test-srcs))
+ui-broken-test-mocks += console_remove_output_driver havekey getchar
 
 $(call copy-test,ui-broken-test,ui-broken-detachable-test)
 ui-broken-detachable-test-config += CONFIG_DETACHABLE=1

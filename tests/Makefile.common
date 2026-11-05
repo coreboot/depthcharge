@@ -128,6 +128,7 @@ copy-test = $(foreach attr,$(attributes), \
 default_mocks-srcs := src/vboot/callbacks/debug.c \
 	tests/mocks/libpayload/console.c \
 	tests/mocks/libpayload/halt.c \
+	tests/mocks/libpayload/sysinfo.c \
 	tests/mocks/vboot/context.c \
 	tests/stubs/libpayload/heap.c \
 	tests/stubs/libpayload/timer.c

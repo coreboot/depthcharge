@@ -33,7 +33,8 @@ int main(void)
 	post_code(POST_CODE_START_DEPTHCHARGE);
 
 	// Initialize some consoles.
-	serial_console_init();
+	if (lib_sysinfo.has_serial_console)
+		serial_console_init();
 	cbmem_console_init();
 	input_init();
 
