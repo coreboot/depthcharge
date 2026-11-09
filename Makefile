@@ -81,6 +81,16 @@ endif
 
 LIBPAYLOAD_DIR ?= ../libpayload/install/libpayload
 
+ifeq ($(COV),1)
+# LCOV 2.x compatibility
+LCOV_VERSION := $(shell lcov --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+' | head -n1)
+LCOV_MAJOR := $(firstword $(subst ., ,$(LCOV_VERSION)))
+ifneq ($(filter-out 0 1,$(LCOV_MAJOR)),)
+LCOV_FLAGS := --ignore-errors inconsistent,mismatch,negative,unused,empty,source
+GENHTML_FLAGS := $(LCOV_FLAGS) --synthesize-missing
+endif
+endif
+
 # Run genconfig before including the config
 $(shell [ -d "$(obj)" ] || mkdir -p "$(obj)")
 
@@ -180,7 +190,7 @@ LINK_FLAGS += --coverage
 coverage-init: depthcharge
 	lcov -o $(obj)/init.info -c -d $(obj) \
 		--exclude '$(src)/tests/*' --include '$(src)/src/*' \
-		-b $(src) --gcov-tool $(GCOV) -i
+		-b $(src) --gcov-tool $(GCOV) -i $(LCOV_FLAGS)
 endif
 
 endif # ifeq ($(UNIT_TEST)$(SCREENSHOT)$(MAKE_CONFIG),)

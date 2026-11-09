@@ -87,11 +87,11 @@ $(TEST_DOTCONFIG):
 		BOARD=$(BOARD) \
 		defconfig
 
-coverage-report:
+coverage-report: unit-tests
 	lcov -o $(testobj)/tests.info -c -d $(testobj) --exclude '$(testsrc)/*' \
-		-b $(src)
+		-b $(src) $(LCOV_FLAGS)
 	genhtml -q -o $(coverage-reports-dir) -t "depthcharge unit tests" \
-		-s $(testobj)/tests.info
+		-s $(testobj)/tests.info $(GENHTML_FLAGS)
 
 coverage-report-board: $(TEST_DOTCONFIG) $(LIBPAYLOAD_DIR)/lib/libpayload.a
 	+$(MAKE) \
@@ -104,12 +104,12 @@ coverage-report-board: $(TEST_DOTCONFIG) $(LIBPAYLOAD_DIR)/lib/libpayload.a
 		coverage-init
 	lcov -o $(testobj)/board_tests.info -c -d $(testobj) \
 		--exclude '$(testsrc)/*' --exclude '$(libpayloadobj)/*' \
-		--include '$(src)/*' -b $(src)
+		--include '$(src)/*' -b $(src) $(LCOV_FLAGS)
 	lcov -a $(covinitobj)/init.info -a $(testobj)/board_tests.info \
-		-o $(testobj)/total.info
+		-o $(testobj)/total.info $(LCOV_FLAGS)
 	genhtml -q -o $(coverage-reports-dir) \
 		-t "depthcharge unit tests for $(BOARD)" \
-		-s $(testobj)/total.info
+		-s $(testobj)/total.info $(GENHTML_FLAGS)
 
 clean-coverage-report:
 	rm -Rf $(coverage-reports-dir)
