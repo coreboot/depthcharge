@@ -400,6 +400,8 @@ struct qcom_ufs_ctlr *new_qcom_ufs_ctlr(uintptr_t hci_base)
 	qcom_ufs->ufs.bctlr.need_update = 1;
 	qcom_ufs->ufs.hci_base          = (void *)hci_base;
 	qcom_ufs->ufs.hook_fn           = qcom_ufs_hook_fn;
+	qcom_ufs->ufs.update_refclkfreq = true;
+	qcom_ufs->ufs.refclkfreq        = UFS_REFCLKFREQ;
 	qcom_ufs->avail_lanes           = 0;
 	qcom_ufs->gear_mask             = UFS_GEAR_MASK;
 	qcom_ufs->phy_cfg               = &qcom_ufs_phy_cfg;
