@@ -2,6 +2,7 @@
 
 tests-y += cmd-test
 tests-y += log-test
+tests-y += usb-test
 tests-y += vars-test
 
 fastboot-test-common-config += CONFIG_KERNEL_SIZE=0x10000
@@ -52,6 +53,11 @@ cmd-test-mocks += android_misc_virtual_ab_cancel_update
 $(call copy-test,fastboot-test-common,log-test)
 log-test-srcs += tests/fastboot/log-test.c
 log-test-srcs += src/fastboot/log.c
+
+# usb-test
+usb-test-config += CONFIG_KERNEL_SIZE=0x10000
+usb-test-srcs += tests/fastboot/usb-test.c
+usb-test-mocks += ndelay
 
 # vars-test
 $(call copy-test,fastboot-test-common,vars-test)

@@ -35,6 +35,21 @@
 /* Maximum length of a USB string descriptor (bLength is a single byte) */
 #define USB_STRING_DESC_MAX_LEN 255
 
+/* Prolific PL27A1 host-to-host vendor reset control request */
+#define PL27A1_RST_REQ 0xf8
+#define PL27A1_BCD_V2 0x0200
+#define PL27A1_BCD_V3 0x0300
+#define PL27A1_RST_VAL_V2 0x27a7
+#define PL27A1_RST_IDX_V2 0x05a7
+#define PL27A1_RST_VAL_V3 0x27a1
+#define PL27A1_RST_IDX_V3 0x64f5
+/*
+ * controller->bulk() only pushes the final OKAY into PL27A1's Port B FIFO;
+ * 20 ms (~160 HS/SS microframes) gives the host PC's bulk IN URB on Port A
+ * margin to drain it before RST_REQ clears the bridge FIFOs.
+ */
+#define PL27A1_RST_FLUSH_MS 20
+
 typedef struct UsbFastbootDevice {
 	struct list_node list_node;
 	struct FastbootOps fb_session;
@@ -94,6 +109,32 @@ static int usb_fastboot_recv(UsbFastbootDevice *usb_fb_dev, void *buf, size_t *l
 	return 0;
 }
 
+static void usb_fastboot_reset_bridge(UsbFastbootDevice *usb_fb_dev)
+{
+	usbdev_t *dev = usb_fb_dev->usb_dev;
+	device_descriptor_t *dd = (device_descriptor_t *)dev->descriptor;
+	dev_req_t dr = {
+		.data_dir = host_to_device,
+		.req_type = vendor_type,
+		.req_recp = dev_recp,
+		.bRequest = PL27A1_RST_REQ,
+		.wValue = dd->bcdDevice >= PL27A1_BCD_V3 ?
+			  PL27A1_RST_VAL_V3 : PL27A1_RST_VAL_V2,
+		.wIndex = dd->bcdDevice >= PL27A1_BCD_V3 ?
+			  PL27A1_RST_IDX_V3 : PL27A1_RST_IDX_V2,
+		.wLength = 0,
+	};
+
+	if (dd->bcdDevice < PL27A1_BCD_V2)
+		return;
+
+	if (!usb_fb_dev->timed_out)
+		mdelay(PL27A1_RST_FLUSH_MS);
+
+	/* PL27A1 disconnects immediately upon receiving RST_REQ */
+	dev->controller->control(dev, OUT, sizeof(dr), &dr, 0, NULL);
+}
+
 static void usb_fastboot_release(struct FastbootOps *fb)
 {
 	UsbFastbootDevice *usb_fb_dev = container_of(fb, UsbFastbootDevice, fb_session);
@@ -103,9 +144,10 @@ static void usb_fastboot_release(struct FastbootOps *fb)
 		free(usb_fb_dev->serial);
 		free(usb_fb_dev);
 	} else {
-		/* Mark the device as not in use */
+		/* Mark the device as not in use and reset the H2H bridge */
 		usb_fb_dev->bulk_in = NULL;
 		usb_fb_dev->bulk_out = NULL;
+		usb_fastboot_reset_bridge(usb_fb_dev);
 	}
 }
 
