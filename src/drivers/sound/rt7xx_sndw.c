@@ -6,6 +6,8 @@
 #include "drivers/sound/intel_audio_setup.h"
 #include "drivers/sound/rt7xx_sndw.h"
 
+#define RT7XX_BEEP_PAIR_WINDOW_US 700000
+
 /* rt712 codec ID */
 const sndw_codec_id rt712_id = {
 	.codec = {
@@ -181,6 +183,42 @@ static int rt7xx_codec_present(sndw_codec_info *info)
 	return -1;
 }
 
+static void rt7xxsndw_disable_codec(SoundDevice_sndw *codec)
+{
+	if (!codec->sndw_active)
+		return;
+
+	if (codec->sndw->sndw_disable(codec->sndw))
+		printf("Failed to reset the DSP.\n");
+
+	codec->sndw_active = 0;
+	codec->pending_second_beep = 0;
+}
+
+static int rt7xxsndw_enable_codec(SoundDevice_sndw *codec)
+{
+	sndw_codec_info codecinfo;
+
+	if (codec->sndw->sndw_enable(codec->sndw, &codecinfo)) {
+		printf("Failed to enable the soundwire codec.\n");
+		return -1;
+	}
+
+	if (rt7xx_codec_present(&codecinfo) < 0) {
+		printf("Codecs don't match\n");
+		for (int j = 0; j < SNDW_DEV_ID_NUM; j++)
+			printf(" 0x%x", codecinfo.codecid.id[j]);
+		printf("\n");
+		(void)codec->sndw->sndw_disable(codec->sndw);
+		return -1;
+	}
+
+	codec->sndw_linkaddr = codecinfo.sndwlinkaddr;
+	codec->sndw_endpointdev = codecinfo.deviceindex;
+	codec->sndw_active = 1;
+	return 0;
+}
+
 /*
  * rt7xxsndw_beep - Function involves enabling of the codec, generate the beep via
  * tone generator and then resets the DSP.
@@ -188,30 +226,52 @@ static int rt7xx_codec_present(sndw_codec_info *info)
 static int rt7xxsndw_beep(SoundOps *me, uint32_t msec, uint32_t frequency)
 {
 	SoundDevice_sndw *codec = container_of(me, SoundDevice_sndw, ops);
-	sndw_codec_info maxcodecinfo;
+	uint64_t now_us;
+	int second_beep_in_pair = 0;
 
-	if (codec->sndw->sndw_enable(codec->sndw, &maxcodecinfo)) {
-		printf("Failed to enable the soundwire codec.\n");
-		return -1;
+	(void)msec;
+	(void)frequency;
+
+	now_us = timer_us(0);
+
+	/*
+	 * If we kept the codec alive waiting for a second beep but the window
+	 * expired, close that stale session before proceeding.
+	 */
+	if (codec->sndw_active &&
+	    codec->pending_second_beep &&
+	    now_us > codec->last_beep_end_us + RT7XX_BEEP_PAIR_WINDOW_US) {
+		rt7xxsndw_disable_codec(codec);
 	}
 
-	if (rt7xx_codec_present(&maxcodecinfo) < 0) {
-		printf("Codecs don't match\n");
-		for(int j = 0; j < SNDW_DEV_ID_NUM; j++)
-			printf(" 0x%x", maxcodecinfo.codecid.id[j]);
-		printf("\n");
-		return -1;
+	if (codec->sndw_active &&
+	    codec->pending_second_beep &&
+	    now_us <= codec->last_beep_end_us + RT7XX_BEEP_PAIR_WINDOW_US) {
+		second_beep_in_pair = 1;
 	}
 
-	if (sndw_beep(codec->sndw, maxcodecinfo.sndwlinkaddr, maxcodecinfo.deviceindex,
-							codec->beep_duration)) {
+	if (!codec->sndw_active && rt7xxsndw_enable_codec(codec))
+		return -1;
+
+	/* Insert a gap before the second beep in a two-beep sequence. */
+	if (second_beep_in_pair)
+		mdelay(250);
+
+	if (sndw_beep(codec->sndw, codec->sndw_linkaddr, codec->sndw_endpointdev,
+		      codec->beep_duration)) {
 		printf("Failed to generate the boot beep.\n");
+		rt7xxsndw_disable_codec(codec);
 		return -1;
 	}
 
-	if (codec->sndw->sndw_disable(codec->sndw)) {
-		printf("Failed to reset the DSP.\n");
-		return -1;
+	codec->last_beep_end_us = timer_us(0);
+
+	if (second_beep_in_pair) {
+		/* Done with the expected two-beep sequence. */
+		rt7xxsndw_disable_codec(codec);
+	} else {
+		/* Keep SoundWire alive briefly for the second BIOS beep. */
+		codec->pending_second_beep = 1;
 	}
 
 	printf("Generated rt7xxsndw boot beep\n");
@@ -227,6 +287,11 @@ SoundDevice_sndw *new_rt7xx_sndw(SndwOps *sndw, uint32_t beep_duration)
 	codec->ops.play = &rt7xxsndw_beep;
 	codec->sndw = sndw;
 	codec->beep_duration = beep_duration;
+	codec->sndw_linkaddr = NULL;
+	codec->sndw_endpointdev = 0;
+	codec->sndw_active = 0;
+	codec->pending_second_beep = 0;
+	codec->last_beep_end_us = 0;
 
 	return codec;
 }

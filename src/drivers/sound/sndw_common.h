@@ -14,6 +14,11 @@ typedef struct {
 	SndwOps *sndw;
 	uint32_t device_index;
 	uint32_t beep_duration;
+	void *sndw_linkaddr;
+	uint32_t sndw_endpointdev;
+	uint8_t sndw_active;
+	uint8_t pending_second_beep;
+	uint64_t last_beep_end_us;
 } SoundDevice_sndw;
 
 #endif
