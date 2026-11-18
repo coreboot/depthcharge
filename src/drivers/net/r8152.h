@@ -57,17 +57,27 @@ enum {
 	PlaIdr = 0xc000,
 	PlaRcr = 0xc010,
 	PlaRms = 0xc016,
+	PlaRxfifoCtrl0 = 0xc0a0,
+	PlaRxfifoCtrl1 = 0xc0a4,
+	PlaRxfifoCtrl2 = 0xc0a8,
 	PlaDmyReg0 = 0xc0b0,
 	PlaFmc = 0xc0b4,
+	PlaTeredoCfg = 0xc0bc,
 	PlaMar = 0xcd00,
+	PlaTeredoTimer = 0xd2cc,
+	PlaRealwowTimer = 0xd2e8,
 	PlaLedFeature = 0xdd92,
 	PlaBootCtrl = 0xe004,
+	PlaGphyIntrImr = 0xe022,
 	PlaEeeCr = 0xe040,
+	PlaEeepCr = 0xe080,
 	PlaMacPwrCtrl = 0xe0c0,
 	PlaMacPwrCtrl2 = 0xe0ca,
 	PlaMacPwrCtrl3 = 0xe0cc,
 	PlaMacPwrCtrl4 = 0xe0ce,
+	PlaWdt6Ctrl = 0xe428,
 	PlaTcr0 = 0xe610,
+	PlaTxfifoCtrl = 0xe618,
 	PlaRsttally = 0xe800,
 	PlaCr = 0xe813,
 	PlaCrwecr = 0xe81c,
@@ -81,9 +91,35 @@ enum {
 
 /* PlaRcr */
 enum {
+	RcrAap = 0x00000001,
 	RcrApm = 0x00000002,
 	RcrAm = 0x00000004,
-	RcrAb = 0x00000008
+	RcrAb = 0x00000008,
+	RcrAcptAll = RcrAap | RcrApm | RcrAm | RcrAb,
+};
+
+/* PlaRxfifoCtrl0 */
+enum {
+	RxfifoThr1Normal = 0x00080002,
+};
+
+/* PlaRxfifoCtrl1 */
+enum {
+	RxfifoThr2Full = 0x00000060,
+	RxfifoThr2High = 0x00000038,
+};
+
+/* PlaRxfifoCtrl2 */
+enum {
+	RxfifoThr3Full = 0x00000078,
+	RxfifoThr3High = 0x00000048,
+};
+
+/* PlaTeredoCfg */
+enum {
+	TeredoSel = 0x8000,
+	TeredoRsEventMask = 0x00fe,
+	OobTeredoEn = 0x0001,
 };
 
 /* PlaDmyReg0 */
@@ -98,10 +134,45 @@ static const uint16_t LedModeMask = 0x0700;
 /* PlaBootCtrl */
 static const uint16_t AutoloadDone = 0x0002;
 
+/* PlaGphyIntrImr */
+enum {
+	GphyStsMsk = 0x0001,
+	SpeedDownMsk = 0x0002,
+	SpdwnRxdvMsk = 0x0004,
+	SpdwnLinkchgMsk = 0x0008,
+};
+
 /* PlaEeeCr */
 enum {
 	EeeRxEn = 0x0001,
 	EeeTxEn = 0x0002
+};
+
+/* PlaEeepCr */
+enum {
+	EeepCrEeepTx = 0x0002,
+};
+
+/* PlaMacPwrCtrl */
+enum {
+	D3ClkGatedEn = 0x00004000,
+	McuClkRatio = 0x07010f07,
+	McuClkRatioMask = 0x0f0f0f0f,
+};
+
+/* PlaWdt6Ctrl */
+enum {
+	Wdt6SetMode = 0x0010,
+};
+
+/* PlaTcr0 */
+enum {
+	Tcr0AutoFifo = 0x0080,
+};
+
+/* PlaTxfifoCtrl */
+enum {
+	TxfifoThrNormal2 = 0x01000008,
 };
 
 /* PlaRsttally */
@@ -127,12 +198,14 @@ enum {
 
 /* PlaPhyPwr */
 enum {
+	Tx10mIdleEn = 0x0080,
 	PfmPwmSwitch = 0x0040
 };
 
 /* PlaOobCtl */
 enum {
 	NowIsOob = 0x80,
+	LinkListReady = 0x02,
 };
 
 /* PlaMisc1 */
@@ -149,7 +222,10 @@ static const uint16_t PlaPolarGpioCtrl = 0xdc6a;
 static const uint16_t PlaGphyCtrl = 0xd3ae;
 
 /* PlaCpcr */
-static const uint16_t FlowCtrlEn = 0x0001;
+enum {
+	FlowCtrlEn = 0x0001,
+	CpcrRxVlan = 0x0040,
+};
 
 /* PlaPolarGpioCtrl */
 static const uint16_t DackDetEn = 0x8000;
@@ -171,10 +247,14 @@ enum {
 	UsbBurstSize = 0xcfc0,
 	UsbMisc2 = 0xcfff,
 	UsbUsbCtrl = 0xd406,
+	UsbTxAgg = 0xd40a,
+	UsbRxBufTh = 0xd40c,
 	UsbLpmCtrl = 0xd41a,
 	UsbRxAggTimeout = 0xd42c,
 	UsbRxAggSize = 0xd42e,
+	UsbPmCtrlStatus = 0xd432,
 	UsbExtraRxAgg = 0xd432,
+	UsbTxDma = 0xd434,
 	UsbUptRxDmaOwn = 0xd437,
 	UsbBmuReset = 0xd4b0,
 	UsbPowerCut = 0xd80a,
@@ -210,6 +290,32 @@ enum {
 enum {
 	RxAggDisable = 0x0010,
 	RxZeroEn = 0x0080
+};
+
+/* UsbTxAgg */
+enum {
+	TxAggMaxThreshold = 0x03,
+};
+
+/* UsbRxBufTh */
+enum {
+	RxThrHigh = 0x7a120180,
+};
+
+/* UsbPmCtrlStatus */
+enum {
+	ResumeIndicate = 0x0001,
+};
+
+/* UsbTxDma */
+enum {
+	TestModeDisable = 0x00000001,
+	TxSizeAdjust1 = 0x00000100,
+};
+
+/* UsbUpsCtrl */
+enum {
+	PowerCut = 0x0100,
 };
 
 /* UsbLpmCtrl */
@@ -298,7 +404,13 @@ enum {
 };
 
 enum {
+	OcpAldpsConfig = 0x2010,
+	OcpEeeConfig1 = 0x2080,
+	OcpEeeConfig2 = 0x2092,
+	OcpEeeConfig3 = 0x2094,
 	OcpBaseMii = 0xa400,
+	OcpEeeAr = 0xa41a,
+	OcpEeeData = 0xa41c,
 	OcpPhyStatus = 0xa420,
 	OcpNctlCfg = 0xa42c,
 	OcpPowerCfg = 0xa430,
@@ -309,6 +421,44 @@ enum {
 	OcpEeeAdv = 0xa5d0,
 	OcpAdcCfg = 0xbc06,
 	Ocp10Gbtctl = 0xa5d4
+};
+
+/* OcpAldpsConfig */
+enum {
+	Enpwrsave = 0x8000,
+	Enpdnps = 0x0200,
+	Linkena = 0x0100,
+	DisSdsave = 0x0010,
+};
+
+/* OcpEeeConfig1 */
+enum {
+	Eee10Cap = 0x2000,
+	EeeNwayEn = 0x1000,
+	TxQuietEn = 0x0200,
+	RxQuietEn = 0x0100,
+	SdRiseTimeMask = 0x0070,
+	SdRiseTime7 = 7 << 4,
+};
+
+/* OcpEeeConfig2 */
+enum {
+	RgDacquietEn = 0x0400,
+	RgLdvquietEn = 0x0200,
+};
+
+/* OcpEeeConfig3 */
+enum {
+	FastSnrMask = 0xff80,
+	FastSnr511 = 0xff80,
+};
+
+/* OcpEeeAr / MMD */
+enum {
+	FunAddr = 0x0000,
+	FunData = 0x4000,
+	MdioMmdAn = 7,
+	MdioAnEeeAdv = 60,
 };
 
 /* OcpPhyStatus */
@@ -362,6 +512,7 @@ enum {
 };
 
 #define RX_PKT_SIZE		1518
+#define R8152_RX_BUF_SIZE	(16 * 1024)
 
 /*
  * RTL8153/RTL8153B share a 32 KiB SRAM FIFO between RX and TX. Keep the TCP

@@ -560,6 +560,7 @@ static int r8153_set_rx_early_timeout(R8152Dev *r8152_dev)
 	switch (r8152_dev->version) {
 	case RtlVersion01:
 	case RtlVersion02:
+	case RtlVersion07:
 		return 0;
 	case RtlVersion03 ... RtlVersion06:
 		/* 85 us */
@@ -604,6 +605,7 @@ static int r8153_set_rx_early_size(R8152Dev *r8152_dev)
 	switch (r8152_dev->version) {
 	case RtlVersion01:
 	case RtlVersion02:
+	case RtlVersion07:
 		return 0;
 	case RtlVersion03 ... RtlVersion06:
 		if (ocp_write_word(dev, McuTypeUsb, UsbRxAggSize, data / 4))
@@ -1343,6 +1345,291 @@ static int r8156b_init_priv(R8152Dev *r8152_dev)
 }
 
 /*
+ * RTL8152B (RtlVersion01, RtlVersion02, RtlVersion07) support
+ */
+
+static int r8152b_disable_aldps(R8152Dev *r8152_dev)
+{
+	if (ocp_reg_write(r8152_dev, OcpAldpsConfig,
+			  Enpdnps | Linkena | DisSdsave))
+		return 1;
+	mdelay(20);
+
+	return 0;
+}
+
+static int r8152_power_cut_disable(usbdev_t *dev)
+{
+	if (ocp_word_clearbits(dev, McuTypeUsb, UsbUpsCtrl, PowerCut))
+		return 1;
+
+	if (ocp_word_clearbits(dev, McuTypeUsb, UsbPmCtrlStatus,
+			       ResumeIndicate))
+		return 1;
+
+	return 0;
+}
+
+static int r8152_mmd_write(R8152Dev *r8152_dev, uint16_t dev_addr,
+			   uint16_t reg, uint16_t val)
+{
+	if (ocp_reg_write(r8152_dev, OcpEeeAr, FunAddr | dev_addr))
+		return 1;
+	if (ocp_reg_write(r8152_dev, OcpEeeData, reg))
+		return 1;
+	if (ocp_reg_write(r8152_dev, OcpEeeAr, FunData | dev_addr))
+		return 1;
+	if (ocp_reg_write(r8152_dev, OcpEeeData, val))
+		return 1;
+	if (ocp_reg_write(r8152_dev, OcpEeeAr, 0x0000))
+		return 1;
+
+	return 0;
+}
+
+static int r8152_eee_disable(R8152Dev *r8152_dev)
+{
+	GenericUsbDevice *gen_dev = (GenericUsbDevice *)r8152_dev->net_dev.dev_data;
+	usbdev_t *dev = gen_dev->dev;
+
+	if (ocp_word_clearbits(dev, McuTypePla, PlaEeeCr, EeeRxEn | EeeTxEn))
+		return 1;
+
+	if (ocp_reg_clrsetbits(r8152_dev, OcpEeeConfig1,
+			       SdRiseTimeMask | Eee10Cap | EeeNwayEn |
+			       TxQuietEn | RxQuietEn,
+			       SdRiseTime7))
+		return 1;
+
+	if (ocp_reg_clearbits(r8152_dev, OcpEeeConfig2,
+			      RgDacquietEn | RgLdvquietEn))
+		return 1;
+
+	if (ocp_reg_clrsetbits(r8152_dev, OcpEeeConfig3, FastSnrMask,
+			       FastSnr511))
+		return 1;
+
+	if (r8152_mmd_write(r8152_dev, MdioMmdAn, MdioAnEeeAdv, 0))
+		return 1;
+
+	if (ocp_word_clearbits(dev, McuTypePla, PlaEeepCr, EeepCrEeepTx))
+		return 1;
+
+	return 0;
+}
+
+static int r8152b_set_speed(R8152Dev *r8152_dev)
+{
+	uint16_t anar, bmcr;
+	int i;
+
+	if (r8152_mdio_read_priv(r8152_dev, MiiAnar, &anar))
+		return 1;
+
+	anar |= AdvertiseAll | AdvertisePauseCap | AdvertisePauseAsym;
+	if (r8152_mdio_write_priv(r8152_dev, MiiAnar, anar))
+		return 1;
+
+	bmcr = BmcrAutoNegEnable | BmcrRestartAutoNeg | BmcrReset;
+	if (r8152_mdio_write_priv(r8152_dev, MiiBmcr, bmcr))
+		return 1;
+
+	for (i = 0; i < 50; i++) {
+		mdelay(20);
+		if (r8152_mdio_read_priv(r8152_dev, MiiBmcr, &bmcr))
+			return 1;
+		if (!(bmcr & BmcrReset))
+			return 0;
+	}
+
+	return 1;
+}
+
+static int r8152b_teredo_off(usbdev_t *dev)
+{
+	if (ocp_word_clearbits(dev, McuTypePla, PlaTeredoCfg,
+			       TeredoSel | TeredoRsEventMask | OobTeredoEn))
+		return 1;
+	if (ocp_write_word(dev, McuTypePla, PlaWdt6Ctrl, Wdt6SetMode))
+		return 1;
+	if (ocp_write_word(dev, McuTypePla, PlaRealwowTimer, 0))
+		return 1;
+	if (ocp_write_dword(dev, McuTypePla, PlaTeredoTimer, 0))
+		return 1;
+
+	return 0;
+}
+
+static int rtl8152_wait_link_list_ready(usbdev_t *dev)
+{
+	uint8_t data;
+	int i;
+
+	for (i = 0; i < 500; i++) {
+		if (ocp_read_byte(dev, McuTypePla, PlaOobCtl, &data))
+			return 1;
+		if (data & LinkListReady)
+			return 0;
+		mdelay(2);
+	}
+
+	return 1;
+}
+
+static int rtl8152_reinit_ll(usbdev_t *dev)
+{
+	if (rtl8152_wait_link_list_ready(dev))
+		return 1;
+
+	if (ocp_word_setbits(dev, McuTypePla, PlaSffSts7, ReInitLl))
+		return 1;
+
+	if (rtl8152_wait_link_list_ready(dev))
+		return 1;
+
+	return 0;
+}
+
+static int r8152b_exit_oob(R8152Dev *r8152_dev)
+{
+	GenericUsbDevice *gen_dev = (GenericUsbDevice *)r8152_dev->net_dev.dev_data;
+	usbdev_t *dev = gen_dev->dev;
+
+	if (ocp_dword_clearbits(dev, McuTypePla, PlaRcr, RcrAcptAll))
+		return 1;
+
+	if (ocp_word_setbits(dev, McuTypePla, PlaMisc1, RxdyGatedEn))
+		return 1;
+
+	if (r8152b_teredo_off(dev))
+		return 1;
+
+	if (ocp_write_byte(dev, McuTypePla, PlaCrwecr, CrwecrNormal))
+		return 1;
+	if (ocp_write_byte(dev, McuTypePla, PlaCr, 0x00))
+		return 1;
+
+	if (ocp_byte_clearbits(dev, McuTypePla, PlaOobCtl, NowIsOob))
+		return 1;
+
+	if (ocp_word_clearbits(dev, McuTypePla, PlaSffSts7, McuBornEn))
+		return 1;
+
+	if (rtl8152_reinit_ll(dev))
+		return 1;
+
+	if (rtl8152_nic_reset(dev))
+		return 1;
+
+	/* RX share FIFO credit full / near-full thresholds */
+	if (ocp_write_dword(dev, McuTypePla, PlaRxfifoCtrl0, RxfifoThr1Normal))
+		return 1;
+
+	if (dev->speed == FULL_SPEED || dev->speed == LOW_SPEED) {
+		if (ocp_write_dword(dev, McuTypePla, PlaRxfifoCtrl1,
+				    RxfifoThr2Full))
+			return 1;
+		if (ocp_write_dword(dev, McuTypePla, PlaRxfifoCtrl2,
+				    RxfifoThr3Full))
+			return 1;
+	} else {
+		if (ocp_write_dword(dev, McuTypePla, PlaRxfifoCtrl1,
+				    RxfifoThr2High))
+			return 1;
+		if (ocp_write_dword(dev, McuTypePla, PlaRxfifoCtrl2,
+				    RxfifoThr3High))
+			return 1;
+	}
+
+	/* TX share FIFO free credit full threshold */
+	if (ocp_write_dword(dev, McuTypePla, PlaTxfifoCtrl, TxfifoThrNormal2))
+		return 1;
+
+	if (ocp_write_byte(dev, McuTypeUsb, UsbTxAgg, TxAggMaxThreshold))
+		return 1;
+	if (ocp_write_dword(dev, McuTypeUsb, UsbRxBufTh, RxThrHigh))
+		return 1;
+	if (ocp_write_dword(dev, McuTypeUsb, UsbTxDma,
+			    TestModeDisable | TxSizeAdjust1))
+		return 1;
+
+	if (ocp_word_clearbits(dev, McuTypePla, PlaCpcr, CpcrRxVlan))
+		return 1;
+
+	if (ocp_write_word(dev, McuTypePla, PlaRms, RX_PKT_SIZE))
+		return 1;
+
+	if (ocp_word_setbits(dev, McuTypePla, PlaTcr0, Tcr0AutoFifo))
+		return 1;
+
+	return 0;
+}
+
+static int r8152b_init_priv(R8152Dev *r8152_dev)
+{
+	GenericUsbDevice *gen_dev = (GenericUsbDevice *)r8152_dev->net_dev.dev_data;
+	usbdev_t *dev = gen_dev->dev;
+	uint16_t data;
+
+	if (r8152_mdio_read_priv(r8152_dev, MiiBmcr, &data))
+		return 1;
+	if (data & BmcrPowerDown) {
+		data &= ~BmcrPowerDown;
+		if (r8152_mdio_write_priv(r8152_dev, MiiBmcr, data))
+			return 1;
+	}
+
+	if (r8152b_disable_aldps(r8152_dev))
+		return 1;
+
+	if (r8152_dev->version == RtlVersion01) {
+		if (ocp_word_clearbits(dev, McuTypePla, PlaLedFeature,
+				       LedModeMask))
+			return 1;
+	}
+
+	if (r8152_power_cut_disable(dev))
+		return 1;
+
+	if (rtl_runtime_suspend_disable(dev))
+		return 1;
+
+	if (ocp_word_setbits(dev, McuTypePla, PlaPhyPwr,
+			     Tx10mIdleEn | PfmPwmSwitch))
+		return 1;
+
+	if (ocp_dword_clrsetbits(dev, McuTypePla, PlaMacPwrCtrl,
+				 McuClkRatioMask, McuClkRatio | D3ClkGatedEn))
+		return 1;
+
+	if (ocp_write_word(dev, McuTypePla, PlaGphyIntrImr,
+			   GphyStsMsk | SpeedDownMsk |
+			   SpdwnRxdvMsk | SpdwnLinkchgMsk))
+		return 1;
+
+	if (rtl_tally_reset(dev))
+		return 1;
+
+	if (ocp_word_clearbits(dev, McuTypeUsb, UsbUsbCtrl,
+			       RxAggDisable | RxZeroEn))
+		return 1;
+
+	if (r8152b_exit_oob(r8152_dev))
+		return 1;
+
+	if (r8152_eee_disable(r8152_dev))
+		return 1;
+
+	if (r8152b_set_speed(r8152_dev))
+		return 1;
+
+	if (rtl_enable(r8152_dev))
+		return 1;
+
+	return 0;
+}
+
+/*
  * The higher-level commands
  */
 
@@ -1365,13 +1652,13 @@ static int rtl8152_init(NetDevice *net_dev)
 		return 1;
 	}
 
-	// TODO(pihsun): Support RTL8152 and RTL8153b.
 	switch (r8152_dev->version) {
 	case RtlVersion01:
 	case RtlVersion02:
 	case RtlVersion07:
-		printf("RTL8152 is not supported yet.\n");
-		return 1;
+		if (r8152b_init_priv(r8152_dev))
+			return 1;
+		break;
 	case RtlVersion03:
 	case RtlVersion04:
 	case RtlVersion05:
@@ -1445,7 +1732,10 @@ static int rtl8152_recv(NetDevice *net_dev, void *buf, uint16_t *len,
 	uint32_t rx_desc[6];
 	int32_t packet_len;
 	static int32_t buf_size = 0;
-	static uint8_t msg[ETHERNET_MAX_FRAME_SIZE + sizeof(rx_desc)];
+	static uint8_t msg[R8152_RX_BUF_SIZE >
+			   ETHERNET_MAX_FRAME_SIZE + sizeof(rx_desc) ?
+			   R8152_RX_BUF_SIZE :
+			   ETHERNET_MAX_FRAME_SIZE + sizeof(rx_desc)];
 	static int32_t offset, partial;
 	static uint64_t last_poll = 0;
 
