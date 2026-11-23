@@ -96,7 +96,6 @@ static const VpdDeviceTreeMap vpd_dt_map[] = {
 #define GPIO_OUTPUT_LOW 0x00
 
 #define GPIO_PANEL_BACKLIGHT_EN GPIO(18)
-#define GPIO_PANEL_BACKLIGHT_PWR GPIO(19)
 #define GPIO_PANEL_POWER_ON GPIO(70)
 
 __weak void variant_display_teardown(void)
@@ -106,9 +105,6 @@ __weak void variant_display_teardown(void)
 
 	/* Disable panel backlight */
 	gpio_set(&new_gpio_output(GPIO_PANEL_BACKLIGHT_EN)->ops, 0);
-
-	/* Disable panel backlight power */
-	gpio_set(&new_gpio_output(GPIO_PANEL_BACKLIGHT_PWR)->ops, 0);
 
 	return;
 }
