@@ -327,6 +327,12 @@ static int board_setup(void)
 	commandline_append("reboot=warm");
 	printf("Calypso: adding `reboot=warm` to kernel cmdline\n");
 
+	/* Override kernel cmdline for UART based console w/ serial console available */
+	if (lib_sysinfo.has_serial_console) {
+		commandline_append("earlycon console=ttyMSM0,115200");
+		printf("Calypso: adding `earlycon console=ttyMSM0,115200` to kernel cmdline\n");
+	}
+
 	return 0;
 }
 
