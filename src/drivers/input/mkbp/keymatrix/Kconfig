@@ -25,4 +25,7 @@ config DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V30
 config DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V30_TKL
 	bool "Standard Tenkeyless (TKL) ChromeOS Scan Matrix Version 3.0"
 
+config DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V40
+	bool "Standard ChromeOS Scan Matrix Version 4.0"
+
 endchoice

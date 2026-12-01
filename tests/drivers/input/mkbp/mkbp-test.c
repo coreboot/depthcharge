@@ -225,6 +225,66 @@ static void test_key(void **state)
 	ASSERT_NO_MORE_CHAR();
 }
 
+struct mkbp_key_pos {
+	unsigned int col;
+	unsigned int row;
+};
+
+struct mkbp_test_keys {
+	struct mkbp_key_pos enter;
+	struct mkbp_key_pos key_a;
+	struct mkbp_key_pos key_d;
+	struct mkbp_key_pos key_f;
+	struct mkbp_key_pos key_r;
+	struct mkbp_key_pos key_u;
+	struct mkbp_key_pos l_ctrl;
+	struct mkbp_key_pos alt_ctrl;
+	struct mkbp_key_pos l_shift;
+};
+
+static const struct mkbp_test_keys *get_test_keys(void)
+{
+	static const struct mkbp_test_keys v10_keys = {
+		.enter = { 11, 4 },
+		.key_a = { 1, 4 },
+		.key_d = { 2, 4 },
+		.key_f = { 3, 4 },
+		.key_r = { 3, 7 },
+		.key_u = { 6, 7 },
+		.l_ctrl = { 14, 1 },
+		.alt_ctrl = { 0, 2 },
+		.l_shift = { 7, 5 },
+	};
+	static const struct mkbp_test_keys v30_keys = {
+		.enter = { 11, 4 },
+		.key_a = { 1, 4 },
+		.key_d = { 2, 4 },
+		.key_f = { 3, 4 },
+		.key_r = { 9, 7 },
+		.key_u = { 1, 7 },
+		.l_ctrl = { 14, 1 },
+		.alt_ctrl = { 14, 3 },
+		.l_shift = { 7, 5 },
+	};
+	static const struct mkbp_test_keys v40_keys = {
+		.enter = { 17, 7 },
+		.key_a = { 7, 4 },
+		.key_d = { 14, 0 },
+		.key_f = { 10, 5 },
+		.key_r = { 6, 7 },
+		.key_u = { 7, 5 },
+		.l_ctrl = { 1, 2 },
+		.alt_ctrl = { 0, 4 },
+		.l_shift = { 0, 1 },
+	};
+
+	if (CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V10))
+		return &v10_keys;
+	if (CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V40))
+		return &v40_keys;
+	return &v30_keys;
+}
+
 static void test_key_v10(void **state)
 {
 	if (!CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V10))
@@ -246,110 +306,107 @@ static void test_key_v30_tkl(void **state)
 	test_key(state);
 }
 
+static void test_key_v40(void **state)
+{
+	if (!CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V40))
+		skip();
+	test_key(state);
+}
+
+static void test_backslash_v40(void **state)
+{
+	if (!CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V40))
+		skip();
+
+	/* ANSI backslash (row 5, col 1) */
+	press_key(1, 5);
+	ASSERT_GETCHAR('\\');
+	release_key(1, 5);
+	ASSERT_NO_MORE_CHAR();
+
+	/* ISO/JIS backslash (row 4, col 4) */
+	press_key(4, 4);
+	ASSERT_GETCHAR('\\');
+	release_key(4, 4);
+	ASSERT_NO_MORE_CHAR();
+}
+
 static void test_multiple_keys(void **state)
 {
-	press_key(1, 4);
+	const struct mkbp_test_keys *keys = get_test_keys();
+
+	press_key(keys->key_a.col, keys->key_a.row);
 	ASSERT_GETCHAR('a');
 
-	press_key(2, 4);
+	press_key(keys->key_d.col, keys->key_d.row);
 	ASSERT_GETCHAR('d');
 
-	press_key(3, 4);
+	press_key(keys->key_f.col, keys->key_f.row);
 	ASSERT_GETCHAR('f');
 
-	release_key(3, 4);
-	release_key(1, 4);
-	release_key(2, 4);
+	release_key(keys->key_f.col, keys->key_f.row);
+	release_key(keys->key_a.col, keys->key_a.row);
+	release_key(keys->key_d.col, keys->key_d.row);
 	ASSERT_NO_MORE_CHAR();
 }
 
 static void test_ctrl_d(void **state)
 {
-	press_key(14, 1);
+	const struct mkbp_test_keys *keys = get_test_keys();
+
+	press_key(keys->l_ctrl.col, keys->l_ctrl.row);
 	ASSERT_NO_MORE_CHAR();
 
-	press_key(2, 4);
+	press_key(keys->key_d.col, keys->key_d.row);
 	ASSERT_GETCHAR('D' & 0x1f);
 
-	release_key(2, 4);
-	release_key(14, 1);
+	release_key(keys->key_d.col, keys->key_d.row);
+	release_key(keys->l_ctrl.col, keys->l_ctrl.row);
 	ASSERT_NO_MORE_CHAR();
 }
 
 static void test_ctrl_r(void **state)
 {
-	if (CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V10))
-		skip();
+	const struct mkbp_test_keys *keys = get_test_keys();
 
-	press_key(14, 3);
+	press_key(keys->alt_ctrl.col, keys->alt_ctrl.row);
 	ASSERT_NO_MORE_CHAR();
 
-	press_key(9, 7);
+	press_key(keys->key_r.col, keys->key_r.row);
 	ASSERT_GETCHAR('R' & 0x1f);
 
-	release_key(9, 7);
-	release_key(14, 3);
-	ASSERT_NO_MORE_CHAR();
-}
-
-static void test_ctrl_r_v10(void **state)
-{
-	if (!CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V10))
-		skip();
-
-	press_key(0, 2);
-	ASSERT_NO_MORE_CHAR();
-
-	press_key(3, 7);
-	ASSERT_GETCHAR('R' & 0x1f);
-
-	release_key(3, 7);
-	release_key(0, 2);
+	release_key(keys->key_r.col, keys->key_r.row);
+	release_key(keys->alt_ctrl.col, keys->alt_ctrl.row);
 	ASSERT_NO_MORE_CHAR();
 }
 
 static void test_ctrl_u(void **state)
 {
-	if (CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V10))
-		skip();
+	const struct mkbp_test_keys *keys = get_test_keys();
 
-	press_key(14, 3);
+	press_key(keys->alt_ctrl.col, keys->alt_ctrl.row);
 	ASSERT_NO_MORE_CHAR();
 
-	press_key(1, 7);
+	press_key(keys->key_u.col, keys->key_u.row);
 	ASSERT_GETCHAR('U' & 0x1f);
 
-	release_key(1, 7);
-	release_key(14, 3);
-	ASSERT_NO_MORE_CHAR();
-}
-
-static void test_ctrl_u_v10(void **state)
-{
-	if (!CONFIG(DRIVER_INPUT_MKBP_KEYMATRIX_STANDARD_V10))
-		skip();
-
-	press_key(0, 2);
-	ASSERT_NO_MORE_CHAR();
-
-	press_key(6, 7);
-	ASSERT_GETCHAR('U' & 0x1f);
-
-	release_key(6, 7);
-	release_key(0, 2);
+	release_key(keys->key_u.col, keys->key_u.row);
+	release_key(keys->alt_ctrl.col, keys->alt_ctrl.row);
 	ASSERT_NO_MORE_CHAR();
 }
 
 static void test_shift_d(void **state)
 {
-	press_key(7, 5);
+	const struct mkbp_test_keys *keys = get_test_keys();
+
+	press_key(keys->l_shift.col, keys->l_shift.row);
 	ASSERT_NO_MORE_CHAR();
 
-	press_key(2, 4);
+	press_key(keys->key_d.col, keys->key_d.row);
 	ASSERT_GETCHAR('D');
 
-	release_key(2, 4);
-	release_key(7, 5);
+	release_key(keys->key_d.col, keys->key_d.row);
+	release_key(keys->l_shift.col, keys->l_shift.row);
 	ASSERT_NO_MORE_CHAR();
 }
 
@@ -481,14 +538,15 @@ static void test_no_more_events(void **state)
  */
 static void test_key_hold_on_startup(void **state)
 {
+	const struct mkbp_test_keys *keys = get_test_keys();
 	size_t index;
 	unsigned int bit;
 	/* Set up mock_keys with ENTER, but do not add to fifo. */
-	index = get_key_matrix_index(11, 4, &bit);
+	index = get_key_matrix_index(keys->enter.col, keys->enter.row, &bit);
 	mock_keys[index] |= 1U << bit;
 
 	/* Add 3 events to fifo. */
-	release_key(11, 4);
+	release_key(keys->enter.col, keys->enter.row);
 	press_button(EC_MKBP_POWER_BUTTON);
 	release_button(EC_MKBP_POWER_BUTTON);
 
@@ -520,6 +578,8 @@ static void test_key_hold_on_startup(void **state)
 #define MKBP_V30_TKL_KEY_TEST(_col, _row, _expected_char) \
 	MKBP_KEY_TEST_HELPER(test_key_v30_tkl, _col, _row, \
 			_expected_char)
+#define MKBP_V40_KEY_TEST(_col, _row, _expected_char) \
+	MKBP_KEY_TEST_HELPER(test_key_v40, _col, _row, _expected_char)
 
 #define MKBP_TEST(func) cmocka_unit_test_setup(func, setup)
 
@@ -528,20 +588,21 @@ int main(void)
 	const struct CMUnitTest tests[] = {
 		/* Key matrix tests. */
 		MKBP_KEY_TEST(1, 1, 0x1b),	// ESC
-		MKBP_KEY_TEST(11, 4, '\n'),
-		MKBP_KEY_TEST(11, 7, KEY_UP),
-		MKBP_KEY_TEST(11, 6, KEY_DOWN),
-		MKBP_KEY_TEST(12, 7, KEY_LEFT),
-		MKBP_KEY_TEST(12, 6, KEY_RIGHT),
 		MKBP_TEST(test_multiple_keys),
 		MKBP_TEST(test_ctrl_d),
+		MKBP_TEST(test_ctrl_r),
+		MKBP_TEST(test_ctrl_u),
 		MKBP_TEST(test_shift_d),
 		/* Standard V1.0 Matrix only tests. */
+		MKBP_V10_KEY_TEST(11, 4, '\n'),
+		MKBP_V10_KEY_TEST(11, 7, KEY_UP),
+		MKBP_V10_KEY_TEST(11, 6, KEY_DOWN),
+		MKBP_V10_KEY_TEST(12, 7, KEY_LEFT),
+		MKBP_V10_KEY_TEST(12, 6, KEY_RIGHT),
 		MKBP_V10_KEY_TEST(1, 5, 'z'),
 		MKBP_V10_KEY_TEST(11, 5, ' '),
-		MKBP_TEST(test_ctrl_r_v10),
-		MKBP_TEST(test_ctrl_u_v10),
 		/* Standard V3.0 Matrix only tests. */
+		MKBP_V30_KEY_TEST(11, 4, '\n'),
 		MKBP_V30_KEY_TEST(1, 6, 'z'),
 		MKBP_V30_KEY_TEST(6, 5, ' '),
 		MKBP_V30_KEY_TEST(11, 6, KEY_DOWN),
@@ -558,11 +619,40 @@ int main(void)
 		MKBP_V30_KEY_TEST(17, 1, '8'),
 		MKBP_V30_KEY_TEST(17, 2, '9'),
 		MKBP_V30_KEY_TEST(17, 7, PADENTER),
-		MKBP_TEST(test_ctrl_r),
-		MKBP_TEST(test_ctrl_u),
 		/* Standard V3.0 TKL Matrix only tests. */
+		MKBP_V30_TKL_KEY_TEST(11, 4, '\n'),
+		MKBP_V30_TKL_KEY_TEST(11, 7, KEY_UP),
+		MKBP_V30_TKL_KEY_TEST(11, 6, KEY_DOWN),
+		MKBP_V30_TKL_KEY_TEST(12, 7, KEY_LEFT),
+		MKBP_V30_TKL_KEY_TEST(12, 6, KEY_RIGHT),
 		MKBP_V30_TKL_KEY_TEST(1, 6, 'z'),
 		MKBP_V30_TKL_KEY_TEST(6, 5, ' '),
+		/* Standard V4.0 Matrix only tests. */
+		MKBP_V40_KEY_TEST(17, 7, '\n'),
+		MKBP_V40_KEY_TEST(9, 7, 'z'),
+		MKBP_V40_KEY_TEST(3, 5, ' '),
+		MKBP_V40_KEY_TEST(11, 4, '\x7f'),	// DELETE
+		MKBP_V40_KEY_TEST(11, 2, KEY_UP),
+		MKBP_V40_KEY_TEST(16, 5, KEY_DOWN),
+		MKBP_V40_KEY_TEST(15, 0, KEY_LEFT),
+		MKBP_V40_KEY_TEST(17, 1, KEY_RIGHT),
+		MKBP_V40_KEY_TEST(11, 3, '0'),
+		MKBP_V40_KEY_TEST(6, 1, '1'),
+		MKBP_V40_KEY_TEST(14, 1, '2'),
+		MKBP_V40_KEY_TEST(13, 2, '3'),
+		MKBP_V40_KEY_TEST(13, 3, '4'),
+		MKBP_V40_KEY_TEST(5, 1, '5'),
+		MKBP_V40_KEY_TEST(12, 7, '6'),
+		MKBP_V40_KEY_TEST(12, 5, '7'),
+		MKBP_V40_KEY_TEST(1, 3, '8'),
+		MKBP_V40_KEY_TEST(8, 1, '9'),
+		MKBP_V40_KEY_TEST(16, 6, '.'),
+		MKBP_V40_KEY_TEST(2, 2, '-'),
+		MKBP_V40_KEY_TEST(14, 6, '+'),
+		MKBP_V40_KEY_TEST(4, 2, '/'),
+		MKBP_V40_KEY_TEST(7, 2, '*'),
+		MKBP_V40_KEY_TEST(5, 6, PADENTER),
+		MKBP_TEST(test_backslash_v40),
 		/* Button tests. */
 		MKBP_TEST(test_power_short_press),
 		MKBP_TEST(test_vol_up_short_press),
