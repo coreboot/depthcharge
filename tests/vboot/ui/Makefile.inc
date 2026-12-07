@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
 
 tests-y += battery-test
+tests-y += display-test
 tests-y += menu-test
 tests-y += menu-detachable-test
 tests-y += navigation-test
@@ -14,6 +15,13 @@ tests-y += bitmap-test
 battery-test-srcs += tests/vboot/ui/battery-test.c
 battery-test-srcs += src/vboot/ui/battery.c
 battery-test-config += CONFIG_DRIVER_EC_CROS=1
+
+display-test-srcs += tests/vboot/ui/display-test.c
+display-test-srcs += src/vboot/ui/display.c
+display-test-srcs += tests/mocks/vboot/ui/bitmap.c
+display-test-srcs += tests/mocks/vboot/ui/layout.c
+display-test-srcs += tests/stubs/vboot/ui/draw.c
+display-test-config += CONFIG_DRIVER_EC_CROS=1
 
 menu-test-srcs += tests/vboot/ui/menu-test.c
 menu-test-srcs += tests/vboot/ui/mock_screens.c

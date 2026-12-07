@@ -4,6 +4,28 @@
 #include <vb2_api.h>
 #include <vboot/ui.h>
 
+vb2_error_t ui_get_h1_button_width(const struct ui_menu_item *item,
+				   const struct ui_state *state,
+				   int32_t *button_width)
+{
+	*button_width = 0;
+	return VB2_SUCCESS;
+}
+
+vb2_error_t ui_draw_h1_button(const struct ui_menu_item *item,
+			      const struct ui_state *state,
+			      int32_t x, int32_t y, int32_t height,
+			      int focused)
+{
+	return VB2_SUCCESS;
+}
+
+vb2_error_t ui_draw_textbox(const char *str, int32_t *y, int32_t min_lines,
+			    int32_t min_height)
+{
+	return VB2_SUCCESS;
+}
+
 vb2_error_t ui_draw_menu_items(const struct ui_menu *menu,
 			       struct ui_state *state,
 			       const struct ui_state *prev_state,
