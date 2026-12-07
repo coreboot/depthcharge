@@ -557,12 +557,13 @@ int cros_ec_i2c_passthru_protect_status(int i2c_port, int *status);
 
 /**
  * Set AP firmware state for reading by FAFT (Fully Automated Firmware Tests).
- * We use this to indicate the currently displayed firmware screen.
  *
- * @param state		State value
+ * @param words		Array of opaque 32-bit state words (words[0] is used
+ *			for v0 fallback)
+ * @param len		Number of words (1..EC_AP_FW_STATE_MAX_WORDS)
  * @return 0 if ok, -1 on error
  */
-int cros_ec_set_ap_fw_state(uint32_t state);
+int cros_ec_set_ap_fw_state(const uint32_t *words, size_t len);
 
 /**
  * Print message on the EC console.

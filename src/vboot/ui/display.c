@@ -319,8 +319,10 @@ vb2_error_t ui_display(struct ui_context *ui,
 	 * Tell the EC about our state...ignore errors since some ECs won't
 	 * support this.
 	 */
-	if (CONFIG(DRIVER_EC_CROS))
-		cros_ec_set_ap_fw_state(calc_ap_fw_state(ui->state));
+	if (CONFIG(DRIVER_EC_CROS)) {
+		uint32_t ap_fw_state = calc_ap_fw_state(ui->state);
+		cros_ec_set_ap_fw_state(&ap_fw_state, 1);
+	}
 
 	VB2_TRY(init_screen());
 

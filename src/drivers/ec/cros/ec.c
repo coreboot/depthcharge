@@ -1223,11 +1223,30 @@ int cros_ec_i2c_passthru_protect_tcpc_ports(void)
 	return 0;
 }
 
-int cros_ec_set_ap_fw_state(uint32_t state)
+int cros_ec_set_ap_fw_state(const uint32_t *words, size_t len)
 {
-	struct ec_params_ap_fw_state params;
+	static bool use_v0;
 
-	params.state = state;
+	if (!words || len == 0 || len > EC_AP_FW_STATE_MAX_WORDS)
+		return -1;
+
+	if (!use_v0) {
+		struct ec_params_ap_fw_state_v1 params_v1 = {
+			.len = len,
+		};
+		memcpy(params_v1.words, words, len * sizeof(words[0]));
+
+		int rv = ec_cmd_ap_fw_state_v1(cros_ec_get(), &params_v1);
+		if (rv >= 0)
+			return 0;
+		if (rv != -EC_RES_INVALID_VERSION)
+			return -1;
+		use_v0 = true;
+	}
+
+	struct ec_params_ap_fw_state params = {
+		.state = words[0],
+	};
 
 	if (ec_cmd_ap_fw_state(cros_ec_get(), &params) < 0)
 		return -1;

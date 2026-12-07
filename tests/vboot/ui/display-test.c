@@ -17,14 +17,19 @@ int backlight_update(bool enable)
 	return 0;
 }
 
-int cros_ec_set_ap_fw_state(uint32_t state)
+int cros_ec_set_ap_fw_state(const uint32_t *words, size_t len)
 {
-	check_expected(state);
+	check_expected(len);
+	check_expected_ptr(words);
 	return 0;
 }
 
-#define EXPECT_AP_FW_STATE(_state) \
-	expect_value(cros_ec_set_ap_fw_state, state, (_state))
+#define EXPECT_AP_FW_STATE(...) do { \
+	static const uint32_t _expected[] = { __VA_ARGS__ }; \
+	expect_value(cros_ec_set_ap_fw_state, len, ARRAY_SIZE(_expected)); \
+	expect_memory(cros_ec_set_ap_fw_state, words, _expected, \
+		      sizeof(_expected)); \
+} while (0)
 
 static const struct ui_locale test_locale = {
 	.id = 0,
