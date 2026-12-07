@@ -55,6 +55,7 @@
 })
 
 #define LANGUAGE_SELECT_ITEM ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_LANGUAGE_SELECT,		\
 	.name = "Language selection",			\
 	.get_file = get_language_file,			\
 	.icon_file = "ic_language.bmp",			\
@@ -64,6 +65,7 @@
 })
 
 #define BACK_ITEM ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_BACK,		\
 	.name = "Back",				\
 	.file = "btn_back.bmp",			\
 	.type = UI_MENU_ITEM_TYPE_H3,		\
@@ -71,12 +73,14 @@
 })
 
 #define NEXT_ITEM(target_screen) ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_NEXT,				\
 	.name = "Next",						\
 	.file = "btn_next.bmp",					\
 	.target = (target_screen),				\
 })
 
 #define ADVANCED_OPTIONS_ITEM ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_ADVANCED_OPTIONS,		\
 	.name = "Advanced options",			\
 	.file = "btn_adv_options.bmp",			\
 	.type = UI_MENU_ITEM_TYPE_H2_DROPDOWN,		\
@@ -90,6 +94,7 @@ static vb2_error_t power_off_action(struct ui_context *ui)
 }
 
 #define POWER_OFF_ITEM ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_POWER_OFF,		\
 	.name = "Power off",			\
 	.file = "btn_power_off.bmp",		\
 	.type = UI_MENU_ITEM_TYPE_H3,	\
@@ -537,6 +542,7 @@ static const struct ui_menu *get_language_menu(struct ui_context *ui)
 		}
 		snprintf(file, UI_BITMAP_FILENAME_MAX_LEN + 1,
 			 LANGUAGE_FILE_FORMAT, locale->code);
+		items[i].id = UI_MENU_ITEM_LOCALE_BASE + locale->id;
 		items[i].file = file;
 		items[i].name = locale->code;
 		items[i].action = language_select_action;
@@ -634,36 +640,43 @@ vb2_error_t ui_developer_mode_enter_fwshell_action(struct ui_context *ui)
 
 static const struct ui_menu_item adv_options_items[] = {
 	[ADVANCED_OPTIONS_ITEM_DEVELOPER_MODE] = {
+		.id = UI_MENU_ITEM_ADV_UNLOCK_BOOTLOADER,
 		.name = "Unlock bootloader",
 		.file = "btn_dev_mode.bmp",
 		.target = UI_SCREEN_RECOVERY_TO_DEV,
 	},
 	[ADVANCED_OPTIONS_ITEM_DEBUG_INFO] = {
+		.id = UI_MENU_ITEM_ADV_DEBUG_INFO,
 		.name = "Debug info",
 		.file = "btn_debug_info.bmp",
 		.target = UI_SCREEN_DEBUG_INFO,
 	},
 	[ADVANCED_OPTIONS_ITEM_ENTER_FASTBOOT] = {
+		.id = UI_MENU_ITEM_ADV_FASTBOOT,
 		.name = "Bootloader fastboot",
 		.file = "btn_fastboot.bmp",
 		.target = UI_SCREEN_FASTBOOT,
 	},
 	[ADVANCED_OPTIONS_ITEM_FIRMWARE_LOG] = {
+		.id = UI_MENU_ITEM_ADV_FIRMWARE_LOG,
 		.name = "Firmware log",
 		.file = "btn_firmware_log.bmp",
 		.target = UI_SCREEN_FIRMWARE_LOG,
 	},
 	[ADVANCED_OPTIONS_ITEM_LAUNCH_DIAGNOSTICS] = {
+		.id = UI_MENU_ITEM_ADV_LAUNCH_DIAGNOSTICS,
 		.name = "Launch diagnostics",
 		.file = "btn_launch_diag.bmp",
 		.action = launch_diagnostics_action,
 	},
 	[ADVANCED_OPTIONS_ITEM_INTERNET_RECOVERY] = {
+		.id = UI_MENU_ITEM_ADV_INTERNET_RECOVERY_OLD,
 		.name = "Internet recovery (older version)",
 		.file = "btn_rec_by_internet_old.bmp",
 		.action = boot_old_nbr_action,
 	},
 	[ADVANCED_OPTIONS_ITEM_FIRMWARE_SHELL] = {
+		.id = UI_MENU_ITEM_ADV_FIRMWARE_SHELL,
 		.name = "Firmware shell",
 		.file = "btn_firmware_shell.bmp",
 		.action = ui_developer_mode_enter_fwshell_action,
@@ -1042,10 +1055,12 @@ static vb2_error_t recovery_to_dev_action(struct ui_context *ui)
 static const struct ui_menu_item recovery_to_dev_items[] = {
 	LANGUAGE_SELECT_ITEM,
 	[RECOVERY_TO_DEV_ITEM_CONFIRM] = {
+		.id = UI_MENU_ITEM_REC_TO_DEV_UNLOCK,
 		.name = "Unlock",
 		.file = "btn_rec_to_dev.bmp",
 	},
 	[RECOVERY_TO_DEV_ITEM_CANCEL] = {
+		.id = UI_MENU_ITEM_CANCEL,
 		.name = "Cancel",
 		.file = "btn_cancel.bmp",
 		.action = ui_screen_back,
@@ -1325,11 +1340,13 @@ static const char *const recovery_select_desc[] = {
 static const struct ui_menu_item recovery_select_items[] = {
 	LANGUAGE_SELECT_ITEM,
 	[RECOVERY_SELECT_ITEM_EXTERNAL_DISK] = {
+		.id = UI_MENU_ITEM_REC_DISK,
 		.name = "Use USB drive or SD card",
 		.file = "btn_rec_by_disk.bmp",
 		.target = UI_SCREEN_RECOVERY_DISK_STEP1,
 	},
 	[RECOVERY_SELECT_ITEM_INTERNET] = {
+		.id = UI_MENU_ITEM_REC_INTERNET,
 		.name = "Use internet connection",
 		.file = "btn_rec_by_internet.bmp",
 		.action = ui_recovery_mode_boot_nbr_action,
@@ -1694,21 +1711,25 @@ static vb2_error_t draw_developer_mode_desc(
 static const struct ui_menu_item developer_mode_items[] = {
 	LANGUAGE_SELECT_ITEM,
 	[DEVELOPER_MODE_ITEM_RETURN_TO_SECURE] = {
+		.id = UI_MENU_ITEM_DEV_LOCK_BOOTLOADER,
 		.name = "Lock bootloader",
 		.file = "btn_secure_mode.bmp",
 		.target = UI_SCREEN_DEVELOPER_TO_NORM,
 	},
 	[DEVELOPER_MODE_ITEM_BOOT_INTERNAL] = {
+		.id = UI_MENU_ITEM_DEV_BOOT_INTERNAL,
 		.name = "Boot from internal disk",
 		.file = "btn_int_disk.bmp",
 		.action = ui_developer_mode_boot_internal_action,
 	},
 	[DEVELOPER_MODE_ITEM_BOOT_EXTERNAL] = {
+		.id = UI_MENU_ITEM_DEV_BOOT_EXTERNAL,
 		.name = "Boot from external drive",
 		.file = "btn_ext_disk.bmp",
 		.action = ui_developer_mode_boot_external_action,
 	},
 	[DEVELOPER_MODE_ITEM_SELECT_ALTFW] = {
+		.id = UI_MENU_ITEM_DEV_SELECT_ALTFW,
 		.name = "Select alternate bootloader",
 		.file = "btn_alt_bootloader.bmp",
 		.target = UI_SCREEN_DEVELOPER_SELECT_ALTFW,
@@ -1778,11 +1799,13 @@ static const char *const developer_to_norm_desc[] = {
 static const struct ui_menu_item developer_to_norm_items[] = {
 	LANGUAGE_SELECT_ITEM,
 	[DEVELOPER_TO_NORM_ITEM_LOCK] = {
+		.id = UI_MENU_ITEM_DEV_TO_NORM_LOCK,
 		.name = "Lock",
 		.file = "btn_lock.bmp",
 		.action = developer_to_norm_action,
 	},
 	[DEVELOPER_TO_NORM_ITEM_CANCEL] = {
+		.id = UI_MENU_ITEM_CANCEL,
 		.name = "Cancel",
 		.file = "btn_cancel.bmp",
 		.action = ui_screen_back,
@@ -2057,6 +2080,7 @@ static const struct ui_menu *get_bootloader_menu(struct ui_context *ui)
 			name = node->filename;
 		}
 		items[i] = (struct ui_menu_item){
+			.id = UI_MENU_ITEM_ALTFW_BASE + node->seqnum,
 			.name = name,
 			.type = UI_MENU_ITEM_TYPE_LIST,
 			.action = developer_boot_altfw_id_action,
@@ -2156,26 +2180,31 @@ static const char *const diagnostics_desc[] = {
 static const struct ui_menu_item diagnostics_items[] = {
 	LANGUAGE_SELECT_ITEM,
 	[DIAGNOSTICS_ITEM_STORAGE_HEALTH] = {
+		.id = UI_MENU_ITEM_DIAG_STORAGE_HEALTH,
 		.name = "Storage health info",
 		.file = "btn_diag_storage_health.bmp",
 		.target = UI_SCREEN_DIAGNOSTICS_STORAGE_HEALTH,
 	},
 	[DIAGNOSTICS_ITEM_STORAGE_TEST_SHORT] = {
+		.id = UI_MENU_ITEM_DIAG_STORAGE_SHORT,
 		.name = "Storage self-test (short)",
 		.file = "btn_diag_storage_short_test.bmp",
 		.target = UI_SCREEN_DIAGNOSTICS_STORAGE_TEST_SHORT,
 	},
 	[DIAGNOSTICS_ITEM_STORAGE_TEST_EXTENDED] = {
+		.id = UI_MENU_ITEM_DIAG_STORAGE_EXTENDED,
 		.name = "Storage self-test (extended)",
 		.file = "btn_diag_storage_ext_test.bmp",
 		.target = UI_SCREEN_DIAGNOSTICS_STORAGE_TEST_EXTENDED,
 	},
 	{
+		.id = UI_MENU_ITEM_DIAG_MEMORY_QUICK,
 		.name = "Memory check (quick)",
 		.file = "btn_diag_memory_quick.bmp",
 		.target = UI_SCREEN_DIAGNOSTICS_MEMORY_QUICK,
 	},
 	{
+		.id = UI_MENU_ITEM_DIAG_MEMORY_FULL,
 		.name = "Memory check (full)",
 		.file = "btn_diag_memory_full.bmp",
 		.target = UI_SCREEN_DIAGNOSTICS_MEMORY_FULL,

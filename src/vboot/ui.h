@@ -283,6 +283,15 @@
 #define UI_KEY_DEV_FASTBOOT		UI_KEY_CTRL('F')
 
 /*
+ * Word layout reported via EC_CMD_AP_FW_STATE v1 (append-only; Tast and DTS
+ * parse these positions, so do NOT reorder or change existing words):
+ *   words[0]: Screen ID (enum ui_screen)
+ *   words[1]: Focused menu item ID (enum ui_menu_item_id, 0 if none)
+ *   words[2]: Active sub-menu trigger ID (enum ui_menu_item_id, 0 if none)
+ *   words[3]: Active error code (enum ui_error, 0 if none)
+ */
+
+/*
  * Screens
  *
  * Tast uses the IDs to identify the displayed screens. Do NOT modify the IDs.
@@ -338,37 +347,86 @@ enum ui_screen {
 	UI_SCREEN_DIAGNOSTICS_MEMORY_FULL		= 0x421,
 };
 
+/*
+ * Menu item IDs
+ *
+ * Tast and DTS use these IDs to identify menu items. Do NOT modify the IDs.
+ */
+enum ui_menu_item_id {
+	UI_MENU_ITEM_NONE			= 0x0,
+	/* Shared / common menu items */
+	UI_MENU_ITEM_LANGUAGE_SELECT		= 0x1,
+	UI_MENU_ITEM_BACK			= 0x2,
+	UI_MENU_ITEM_NEXT			= 0x3,
+	UI_MENU_ITEM_ADVANCED_OPTIONS		= 0x4,
+	UI_MENU_ITEM_POWER_OFF			= 0x5,
+	UI_MENU_ITEM_CANCEL			= 0x6,
+	/* Recovery mode items */
+	UI_MENU_ITEM_REC_DISK			= 0x10,
+	UI_MENU_ITEM_REC_INTERNET		= 0x11,
+	UI_MENU_ITEM_REC_TO_DEV_UNLOCK		= 0x12,
+	/* Advanced options sub-menu items */
+	UI_MENU_ITEM_ADV_UNLOCK_BOOTLOADER	= 0x20,
+	UI_MENU_ITEM_ADV_DEBUG_INFO		= 0x21,
+	UI_MENU_ITEM_ADV_FASTBOOT		= 0x22,
+	UI_MENU_ITEM_ADV_FIRMWARE_LOG		= 0x23,
+	UI_MENU_ITEM_ADV_LAUNCH_DIAGNOSTICS	= 0x24,
+	UI_MENU_ITEM_ADV_INTERNET_RECOVERY_OLD	= 0x25,
+	UI_MENU_ITEM_ADV_FIRMWARE_SHELL		= 0x26,
+	/* Developer mode items */
+	UI_MENU_ITEM_DEV_LOCK_BOOTLOADER	= 0x30,
+	UI_MENU_ITEM_DEV_BOOT_INTERNAL		= 0x31,
+	UI_MENU_ITEM_DEV_BOOT_EXTERNAL		= 0x32,
+	UI_MENU_ITEM_DEV_SELECT_ALTFW		= 0x33,
+	UI_MENU_ITEM_DEV_TO_NORM_LOCK		= 0x34,
+	/* Diagnostics items */
+	UI_MENU_ITEM_DIAG_STORAGE_HEALTH	= 0x40,
+	UI_MENU_ITEM_DIAG_STORAGE_SHORT		= 0x41,
+	UI_MENU_ITEM_DIAG_STORAGE_EXTENDED	= 0x42,
+	UI_MENU_ITEM_DIAG_MEMORY_QUICK		= 0x43,
+	UI_MENU_ITEM_DIAG_MEMORY_FULL		= 0x44,
+	/* Dynamic menu item bases */
+	UI_MENU_ITEM_LOCALE_BASE		= 0x1000,
+	UI_MENU_ITEM_ALTFW_BASE			= 0x2000,
+};
+
+/*
+ * Error codes
+ *
+ * Tast and DTS use these IDs to identify the displayed error. Do NOT modify
+ * the IDs.
+ */
 enum ui_error {
 	/* No error */
-	UI_ERROR_NONE = 0,
+	UI_ERROR_NONE				= 0x0,
 	/* NBR boot failed */
-	UI_ERROR_NBR_BOOT_FAILED,
+	UI_ERROR_NBR_BOOT_FAILED		= 0x1,
 	/* Dev mode already enabled */
-	UI_ERROR_DEV_MODE_ALREADY_ENABLED,
+	UI_ERROR_DEV_MODE_ALREADY_ENABLED	= 0x2,
 	/* Untrusted confirmation */
-	UI_ERROR_UNTRUSTED_CONFIRMATION,
+	UI_ERROR_UNTRUSTED_CONFIRMATION		= 0x3,
 	/* To-norm not allowed */
-	UI_ERROR_TO_NORM_NOT_ALLOWED,
+	UI_ERROR_TO_NORM_NOT_ALLOWED		= 0x4,
 	/* Dev boot not allowed */
-	UI_ERROR_DEV_BOOT_NOT_ALLOWED,
+	UI_ERROR_DEV_BOOT_NOT_ALLOWED		= 0x5,
 	/* Internal boot failed */
-	UI_ERROR_INTERNAL_BOOT_FAILED,
+	UI_ERROR_INTERNAL_BOOT_FAILED		= 0x6,
 	/* External boot is disabled */
-	UI_ERROR_EXTERNAL_BOOT_DISABLED,
+	UI_ERROR_EXTERNAL_BOOT_DISABLED		= 0x7,
 	/* Alternate bootloader is disabled */
-	UI_ERROR_ALTFW_DISABLED,
+	UI_ERROR_ALTFW_DISABLED			= 0x8,
 	/* No alternate bootloader was found */
-	UI_ERROR_ALTFW_EMPTY,
+	UI_ERROR_ALTFW_EMPTY			= 0x9,
 	/* Alternate bootloader failed */
-	UI_ERROR_ALTFW_FAILED,
+	UI_ERROR_ALTFW_FAILED			= 0xa,
 	/* Debug info screen initialization failed */
-	UI_ERROR_DEBUG_LOG,
+	UI_ERROR_DEBUG_LOG			= 0xb,
 	/* Firmware log screen initialization failed */
-	UI_ERROR_FIRMWARE_LOG,
+	UI_ERROR_FIRMWARE_LOG			= 0xc,
 	/* Diagnostics internal failure */
-	UI_ERROR_DIAGNOSTICS,
+	UI_ERROR_DIAGNOSTICS			= 0xd,
 	/* Dev boot not allowed because of OEM Lock */
-	UI_ERROR_DEV_MODE_OEM_LOCK,
+	UI_ERROR_DEV_MODE_OEM_LOCK		= 0xe,
 };
 
 static const struct rgb_color ui_color_bg		= { 0x1e, 0x1f, 0x20 };
@@ -469,6 +527,8 @@ enum ui_menu_item_flag {
 
 /* Menu item. */
 struct ui_menu_item {
+	/* Menu item ID. */
+	enum ui_menu_item_id id;
 	/*
 	 * Item name for printing to console, required for all menu items.
 	 * When both 'file' and 'get_file' are not specified, the string will be

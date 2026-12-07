@@ -59,12 +59,13 @@ loop-test-mocks += vb2api_nv_set
 $(call copy-test,loop-test,loop-detachable-test)
 loop-detachable-test-config += CONFIG_DETACHABLE=1
 
+$(call copy-test,ui-test-common,screens-test)
+screens-test-srcs := $(filter-out \
+	src/vboot/ui/screens.c \
+	tests/stubs/boot/payload.c \
+	, $(screens-test-srcs))
 screens-test-srcs += tests/vboot/ui/screens-test.c
 screens-test-srcs += tests/mocks/boot/payload.c
-screens-test-srcs += tests/mocks/ui_callbacks.c
-screens-test-srcs += tests/mocks/vboot/ui/archive.c
-screens-test-srcs += src/vboot/ui/menu.c
-screens-test-srcs += src/vboot/ui/navigation.c
 
 bitmap-test-srcs += tests/vboot/ui/bitmap-test.c
 bitmap-test-srcs += src/vboot/ui/bitmap.c

@@ -279,25 +279,13 @@ static void draw_fallback_stripes(enum ui_screen screen,
 	ui_draw_box(x, y, h, h, &colors[0x0], 0);
 }
 
-/*
- * Calculate the 32-bit value to report as the AP firmware state
- *
- * This must be stable for all time, since FAFT tests rely on it.
- *
- * @param state	UI state to report
- * @return corresponding 32-bit value
- */
-static uint32_t calc_ap_fw_state(const struct ui_state *state)
+static enum ui_menu_item_id get_focused_menu_item_id(
+	const struct ui_menu_state *ms)
 {
-	/*
-	 * For now we only report the screen ID. At some point the focused_item
-	 * could be added, but we may want to renumber the screens to take up
-	 * less space, first.
-	 *
-	 * Current valid values are defined by enum ui_screen and currently use
-	 * 11 bits.
-	 */
-	return state->screen->id;
+	if (!ms->menu || ms->focused_item >= ms->menu->num_items)
+		return UI_MENU_ITEM_NONE;
+
+	return ms->menu->items[ms->focused_item].id;
 }
 
 vb2_error_t ui_display(struct ui_context *ui,
@@ -320,8 +308,24 @@ vb2_error_t ui_display(struct ui_context *ui,
 	 * support this.
 	 */
 	if (CONFIG(DRIVER_EC_CROS)) {
-		uint32_t ap_fw_state = calc_ap_fw_state(ui->state);
-		cros_ec_set_ap_fw_state(&ap_fw_state, 1);
+		enum ui_menu_item_id menu_item_id =
+			get_focused_menu_item_id(&state->menu_state);
+		enum ui_menu_item_id sub_menu_id = UI_MENU_ITEM_NONE;
+
+		if (state->is_sub_menu_active) {
+			sub_menu_id = menu_item_id;
+			if (!state->sub_menu_state.trigger_focused)
+				menu_item_id = get_focused_menu_item_id(
+					&state->sub_menu_state);
+		}
+
+		const uint32_t words[] = {
+			state->screen->id,
+			menu_item_id,
+			sub_menu_id,
+			state->error_code,
+		};
+		cros_ec_set_ap_fw_state(words, ARRAY_SIZE(words));
 	}
 
 	VB2_TRY(init_screen());
