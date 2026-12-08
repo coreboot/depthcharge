@@ -101,6 +101,18 @@ config CLEAR_DATA
 	  Enable clearing .data, .bss, .stack sections and DMA heap before jumping
 	  to the kernel.
 
+config X86_DISABLE_SMM_ON_HANDOFF
+	bool "Disable and lock SMM before OS handoff"
+	depends on ARCH_X86
+	help
+	  Trigger APM_CNT_SMM_DISABLE (0xcd) on the APMC SMI port (0xb2)
+	  from coreboot_finalize() before jumping to the OS kernel or
+	  alternate payload. This keeps SMM enabled throughout firmware
+	  execution while preventing the OS from invoking SMM at runtime.
+
+	  Requires coreboot built with
+	  CONFIG_SOC_INTEL_COMMON_BLOCK_SMM_DISABLE_BEFORE_OS=y.
+
 config ANDROID_PKVM_DRNG_SEED
 	bool "Support for preparing seed for pKVM Deterministric TRNG"
 	default y

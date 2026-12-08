@@ -31,6 +31,7 @@
 #define APM_CNT                0xb2
 #define APM_CNT_FINALIZE       0xcb
 #define APM_CNT_LEGACY         0xcc
+#define APM_CNT_SMM_DISABLE    0xcd
 
 static void * const ParamsBuff = (void *)(uintptr_t)0x1000;
 static void * const CmdLineBuff = (void *)(uintptr_t)0x2000;
@@ -177,6 +178,12 @@ static int coreboot_finalize(struct CleanupFunc *cleanup, CleanupType type)
 	// Issue SMI to coreboot to lock down ME and registers.
 	printf("Finalizing coreboot\n");
 	outb(APM_CNT_FINALIZE, APM_CNT);
+
+	if (CONFIG(X86_DISABLE_SMM_ON_HANDOFF)) {
+		printf("Disabling and locking SMM before OS handoff\n");
+		outb(APM_CNT_SMM_DISABLE, APM_CNT);
+	}
+
 	return 0;
 }
 
