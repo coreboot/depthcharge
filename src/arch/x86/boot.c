@@ -28,6 +28,10 @@
 #include "boot/android_bootconfig_params.h"
 #include "vboot/boot.h"
 
+#define APM_CNT                0xb2
+#define APM_CNT_FINALIZE       0xcb
+#define APM_CNT_LEGACY         0xcc
+
 static void * const ParamsBuff = (void *)(uintptr_t)0x1000;
 static void * const CmdLineBuff = (void *)(uintptr_t)0x2000;
 
@@ -168,11 +172,11 @@ static int coreboot_finalize(struct CleanupFunc *cleanup, CleanupType type)
 {
 	// Indicate legacy mode for coreboot fixups
 	if (type == CleanupOnLegacy)
-		outb(0xcc, 0xb2);
+		outb(APM_CNT_LEGACY, APM_CNT);
 
 	// Issue SMI to coreboot to lock down ME and registers.
 	printf("Finalizing coreboot\n");
-	outb(0xcb, 0xb2);
+	outb(APM_CNT_FINALIZE, APM_CNT);
 	return 0;
 }
 
