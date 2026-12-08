@@ -14,7 +14,7 @@
 /* Wait up to 5 sec for CSE to chew something we sent */
 #define HECI_SEND_TIMEOUT_MS	(5 * 1000)
 /* Wait up to 5 sec for CSE to blurp a reply */
-#define HECI_READ_TIMEOUT_MS	(5 * 1000)
+#define HECI_READ_TIMEOUT_MS	(15 * 1000)
 /* Wait up to 1 ms for CSE CIP */
 #define HECI_CIP_TIMEOUT_US	1000
 /* Wait up to 5 seconds for CSE to boot from RO(BP1) */
