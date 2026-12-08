@@ -8,6 +8,7 @@
 #include "base/init_funcs.h"
 #include "boot/fit.h"
 #include "drivers/bus/i2c/qcom_qupv3_i2c.h"
+#include "drivers/bus/i2s/qcom_lpass.h"
 #include "drivers/bus/spi/qcom_qspi.h"
 #include "drivers/bus/spi/qcom_qupv3_spi.h"
 #include "drivers/bus/usb/usb.h"
@@ -21,6 +22,10 @@
 #include "drivers/soc/dougie.h"
 #include "drivers/soc/qcom_spmi.h"
 #include "drivers/soc/qcom_spmi_defs.h"
+#include "drivers/sound/gpio_amp.h"
+#include "drivers/sound/i2s.h"
+#include "drivers/sound/route.h"
+#include "drivers/sound/sound.h"
 #include "drivers/storage/nvme.h"
 #include "drivers/storage/qcom_ufs.h"
 #include "drivers/storage/sdhci_msm.h"
@@ -223,6 +228,25 @@ static void display_setup(void)
 	display_set_ops(&display->ops);
 }
 
+static void audio_setup(void)
+{
+	if (!CONFIG(DRIVER_SOUND_I2S) || !CONFIG(DRIVER_SOUND_ROUTE) ||
+	    !CONFIG(DRIVER_SOUND_GPIO_AMP) || !CONFIG(DRIVER_BUS_I2S_QCOM))
+		return;
+
+	GpioOps *amp_enable = sysinfo_lookup_gpio("speaker enable", 1,
+						  new_gpio_output_from_coreboot);
+	if (!amp_enable)
+		return;
+	GpioAmpCodec *speaker_amp = new_gpio_amp_codec(amp_enable);
+	LpassI2s *soundq = new_lpass_i2s(48000, 2, 16, LPASS_SECONDARY, LPASS_BASE);
+	I2sSource *i2s_source = new_i2s_source(&soundq->ops, 48000, 2, 8000);
+	SoundRoute *sound = new_sound_route(&i2s_source->ops);
+
+	list_insert_after(&speaker_amp->component.list_node, &sound->components);
+	sound_set_ops(&sound->ops);
+}
+
 static int board_setup(void)
 {
 	if (CONFIG(DRIVER_EC_CROS))
@@ -249,6 +273,8 @@ static int board_setup(void)
 		tpm_setup();
 
 	display_setup();
+
+	audio_setup();
 
 	return 0;
 }

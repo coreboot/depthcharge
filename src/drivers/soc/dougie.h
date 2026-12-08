@@ -35,6 +35,9 @@
 #define QUP_SERIAL14_BASE		0x00A98000
 #define QUP_SERIAL15_BASE		0x00A9C000
 
+/* LPASS */
+#define LPASS_BASE			0x2C00000
+
 /* MDSS / eDP display registers */
 #define MDP_SSPP_SRC0_ADDR		((void *)0x0AE05014)
 #define MDP_TIMING_ENGINE_EN		((void *)0x0AE3A000)
