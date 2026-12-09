@@ -15,7 +15,7 @@ char *dump_all_health_info(char *buf, const char *end)
 
 uint32_t diag_storage_test_supported(void)
 {
-	return 1u;
+	return BLOCKDEV_TEST_OPS_TYPE_SHORT | BLOCKDEV_TEST_OPS_TYPE_EXTENDED;
 }
 
 DiagTestResult diag_dump_storage_test_log(char *buf, const char *end)
