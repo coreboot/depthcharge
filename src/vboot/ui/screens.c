@@ -105,7 +105,7 @@ static vb2_error_t power_off_action(struct ui_context *ui)
 /******************************************************************************/
 /* Helper functions */
 
-static int is_battery_low(void)
+int ui_is_battery_low(void)
 {
 	static uint32_t batt_pct;
 	static int batt_pct_initialized = 0;
@@ -1385,7 +1385,7 @@ static vb2_error_t draw_recovery_disk_step1_desc(
 		"rec_disk_step1_desc2.bmp",
 		"rec_disk_step1_desc3_low_bat.bmp",
 	};
-	const struct ui_desc desc = is_battery_low() ?
+	const struct ui_desc desc = ui_is_battery_low() ?
 		UI_DESC(desc_low_battery_files) : UI_DESC(desc_files);
 
 	return ui_draw_desc(&desc, ui->state, y);
@@ -2567,4 +2567,11 @@ const struct ui_screen_info *ui_get_screen_info(enum ui_screen screen_id)
 		}
 	}
 	return NULL;
+}
+
+const struct ui_screen_info *const *ui_get_all_screens(size_t *count)
+{
+	if (count)
+		*count = ARRAY_SIZE(screens);
+	return screens;
 }

@@ -145,7 +145,7 @@ define TEST_CC_template
 $(1)-libpayload := $(testobj)/$(1)/$$(notdir $(LIBPAYLOAD_LIB))
 $$($(1)-libpayload): $(LIBPAYLOAD_LIB)
 	mkdir -p $$(dir $$@)
-	$(OBJCOPY) $$^ $$(foreach mock,$$($(1)-mocks), \
+	$(OBJCOPY) $$< $$(foreach mock,$$($(1)-mocks), \
 		--globalize-symbol=$$(mock) --weaken-symbol=$$(mock)) $$@
 
 $(1)-config-file := $(testobj)/$(1)/config.h

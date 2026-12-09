@@ -1407,6 +1407,22 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
  */
 const struct ui_screen_info *ui_get_screen_info(enum ui_screen screen_id);
 
+/*
+ * Get the full table of registered UI screens.
+ *
+ * @param count		If non-NULL, set to the number of screen entries.
+ *
+ * @return Pointer to the array of screen descriptors.
+ */
+const struct ui_screen_info *const *ui_get_all_screens(size_t *count);
+
+/*
+ * Check whether the battery level is considered low for recovery UI prompts.
+ *
+ * @return Non-zero if battery is low or unreadable, 0 otherwise.
+ */
+int ui_is_battery_low(void);
+
 /* Expose these boot action functions for recovery_action. */
 vb2_error_t ui_recovery_mode_boot_nbr_action(struct ui_context *ui);
 

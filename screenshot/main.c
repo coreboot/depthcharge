@@ -5,6 +5,7 @@
 #include <sysinfo.h>
 #include <vb2_api.h>
 
+#include "archive.h"
 #include "io.h"
 #include "vboot/ui.h"
 
@@ -41,6 +42,7 @@ int main(int argc, char *argv[])
 	struct ui_context ui;
 	struct ui_state *state;
 
+	screenshot_archive_set_dirs(__BMP_PATH__, __BMP_PATH__);
 	vb2api_nv_set(fake_ctx, VB2_NV_LOCALIZATION_INDEX, 0);
 	VB2_TRY(ui_init_context(&ui, fake_ctx, __SCREEN__));
 	state = ui.state;
@@ -111,7 +113,8 @@ int main(int argc, char *argv[])
 	}
 
 	size_t size = sizeof(framebuffer);
-	if (write_file(framebuffer, size, argv[1]) != size)
-		return -1;
-	return 0;
+	int ret = write_file(framebuffer, size, argv[1]) == size ? 0 : -1;
+
+	screenshot_archive_clear_cache();
+	return ret;
 }
