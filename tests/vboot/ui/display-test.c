@@ -280,6 +280,41 @@ static void test_display_error_box(void **state)
 	assert_int_equal(ui_display(&ui, &prev), VB2_SUCCESS);
 }
 
+static vb2_error_t mock_screen_draw(struct ui_context *ui,
+				    const struct ui_state *prev_state)
+{
+	function_called();
+	return VB2_SUCCESS;
+}
+
+static void test_display_invalid_error_code(void **state)
+{
+	struct ui_screen_info screen = test_recovery_screen;
+	struct ui_context ui;
+	struct ui_state cur;
+
+	screen.draw = mock_screen_draw;
+	init_ui_state(&ui, &cur, &screen, 1);
+	cur.error_code = UI_ERROR_COUNT;
+	EXPECT_AP_FW_STATE(UI_SCREEN_RECOVERY_SELECT, UI_MENU_ITEM_REC_DISK,
+			   UI_MENU_ITEM_NONE, UI_ERROR_COUNT);
+	expect_function_call(mock_screen_draw);
+	assert_int_equal(ui_display(&ui, NULL), VB2_ERROR_INVALID_PARAMETER);
+}
+
+static void test_display_error_box_failure(void **state)
+{
+	struct ui_context ui;
+	struct ui_state cur;
+
+	init_ui_state(&ui, &cur, &test_recovery_screen, 1);
+	cur.error_code = UI_ERROR_DEBUG_LOG;
+	EXPECT_AP_FW_STATE(UI_SCREEN_RECOVERY_SELECT, UI_MENU_ITEM_REC_DISK,
+			   UI_MENU_ITEM_NONE, UI_ERROR_DEBUG_LOG);
+	will_return(ui_get_bitmap, VB2_ERROR_UI_MISSING_IMAGE);
+	assert_int_equal(ui_display(&ui, NULL), VB2_ERROR_UI_MISSING_IMAGE);
+}
+
 int main(void)
 {
 	const struct CMUnitTest tests[] = {
@@ -287,6 +322,8 @@ int main(void)
 		cmocka_unit_test(test_display_menu_focus_and_screen_change),
 		cmocka_unit_test(test_display_sub_menu_focus),
 		cmocka_unit_test(test_display_error_box),
+		cmocka_unit_test(test_display_invalid_error_code),
+		cmocka_unit_test(test_display_error_box_failure),
 	};
 
 	return cmocka_run_group_tests(tests, NULL, NULL);

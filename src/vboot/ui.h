@@ -427,6 +427,8 @@ enum ui_error {
 	UI_ERROR_DIAGNOSTICS			= 0xd,
 	/* Dev boot not allowed because of OEM Lock */
 	UI_ERROR_DEV_MODE_OEM_LOCK		= 0xe,
+	/* Sentinel for number of UI error codes */
+	UI_ERROR_COUNT,
 };
 
 static const struct rgb_color ui_color_bg		= { 0x1e, 0x1f, 0x20 };

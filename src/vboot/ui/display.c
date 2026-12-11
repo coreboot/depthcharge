@@ -127,6 +127,9 @@ static const struct ui_error_message errors[] = {
 	},
 };
 
+_Static_assert(ARRAY_SIZE(errors) == UI_ERROR_COUNT,
+	       "errors[] must be extended when enum ui_error grows");
+
 static vb2_error_t init_screen(void)
 {
 	static int initialized = 0;
@@ -160,6 +163,12 @@ static vb2_error_t show_error_box(const struct ui_error_message *error,
 	/* Leading of the text block, split evenly above and below the text */
 	const int32_t text_leading = UI_ERROR_BOX_TEXT_LINE_HEIGHT -
 		UI_ERROR_BOX_TEXT_HEIGHT;
+
+	if (!error->file) {
+		UI_ERROR("Missing bitmap for UI error code: %#x\n",
+			 state->error_code);
+		return VB2_ERROR_INVALID_PARAMETER;
+	}
 
 	VB2_TRY(ui_get_bitmap("ic_error.bmp", NULL, 0, &icon_bitmap));
 	VB2_TRY(ui_get_bitmap(error->file, locale_code, 0, &text_bitmap));
@@ -301,7 +310,6 @@ vb2_error_t ui_display(struct ui_context *ui,
 		state->current_page, state->error_code);
 
 	const struct ui_screen_info *screen = state->screen;
-	const struct ui_error_message *error = NULL;
 
 	/*
 	 * Tell the EC about our state...ignore errors since some ECs won't
@@ -330,15 +338,12 @@ vb2_error_t ui_display(struct ui_context *ui,
 
 	VB2_TRY(init_screen());
 
-	if (state->error_code != UI_ERROR_NONE)
-		error = &errors[state->error_code];
-
 	/*
 	 * Dim the screen.  Basically, if we're going to show a
 	 * dialog, we need to dim the background colors so it's not so
 	 * distracting.
 	 */
-	if (error)
+	if (state->error_code != UI_ERROR_NONE)
 		set_blend(&ui_color_black, ALPHA(60));
 
 	if (screen->draw)
@@ -357,7 +362,7 @@ vb2_error_t ui_display(struct ui_context *ui,
 		draw_fallback_stripes(screen->id, ms->focused_item);
 	}
 	/* Disable screen dimming. */
-	if (error)
+	if (state->error_code != UI_ERROR_NONE)
 		clear_blend();
 	/*
 	 * If there's an error message to be printed, print it out.
@@ -365,10 +370,22 @@ vb2_error_t ui_display(struct ui_context *ui,
 	 * priority and don't show the error box. Also, print out the
 	 * error message to the AP console.
 	 */
-	if (rv == VB2_SUCCESS && error) {
-		show_error_box(error, state);
-		if (error->mesg)
-			UI_WARN("%s\n", error->mesg);
+	if (rv == VB2_SUCCESS && state->error_code != UI_ERROR_NONE) {
+		if ((size_t)state->error_code >= ARRAY_SIZE(errors)) {
+			UI_ERROR("Invalid UI error code: %#x\n",
+				 state->error_code);
+			rv = VB2_ERROR_INVALID_PARAMETER;
+		} else {
+			const struct ui_error_message *error =
+				&errors[state->error_code];
+
+			rv = show_error_box(error, state);
+			if (rv)
+				UI_ERROR("Drawing error box %#x failed: %#x\n",
+					 state->error_code, rv);
+			if (error->mesg)
+				UI_WARN("%s\n", error->mesg);
+		}
 	}
 
 	flush_graphics_buffer();

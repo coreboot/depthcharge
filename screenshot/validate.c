@@ -92,6 +92,66 @@ static enum ui_scope get_screen_scope(enum ui_screen id)
 	return SCOPE_BOTH;
 }
 
+/*
+ * Deliberately omit a default case so -Werror=switch breaks the build whenever
+ * a new enum ui_error value is added without being classified here.
+ */
+static enum ui_scope get_error_info(enum ui_error code, const char **name)
+{
+	switch (code) {
+	case UI_ERROR_NONE:
+		*name = "NONE";
+		return SCOPE_SKIP;
+	case UI_ERROR_NBR_BOOT_FAILED:
+		*name = "NBR_BOOT_FAILED";
+		return SCOPE_RO;
+	case UI_ERROR_DEV_MODE_ALREADY_ENABLED:
+		*name = "DEV_MODE_ALREADY_ENABLED";
+		return SCOPE_RO;
+	case UI_ERROR_UNTRUSTED_CONFIRMATION:
+		*name = "UNTRUSTED_CONFIRMATION";
+		return SCOPE_RO;
+	case UI_ERROR_TO_NORM_NOT_ALLOWED:
+		*name = "TO_NORM_NOT_ALLOWED";
+		return SCOPE_RW;
+	case UI_ERROR_DEV_BOOT_NOT_ALLOWED:
+		*name = "DEV_BOOT_NOT_ALLOWED";
+		return SCOPE_RW;
+	case UI_ERROR_INTERNAL_BOOT_FAILED:
+		*name = "INTERNAL_BOOT_FAILED";
+		return SCOPE_RW;
+	case UI_ERROR_EXTERNAL_BOOT_DISABLED:
+		*name = "EXTERNAL_BOOT_DISABLED";
+		return SCOPE_RW;
+	case UI_ERROR_ALTFW_DISABLED:
+		*name = "ALTFW_DISABLED";
+		return SCOPE_RW;
+	case UI_ERROR_ALTFW_EMPTY:
+		*name = "ALTFW_EMPTY";
+		return SCOPE_RW;
+	case UI_ERROR_ALTFW_FAILED:
+		*name = "ALTFW_FAILED";
+		return SCOPE_RW;
+	case UI_ERROR_DEBUG_LOG:
+		*name = "DEBUG_LOG";
+		return SCOPE_BOTH;
+	case UI_ERROR_FIRMWARE_LOG:
+		*name = "FIRMWARE_LOG";
+		return SCOPE_BOTH;
+	case UI_ERROR_DIAGNOSTICS:
+		*name = "DIAGNOSTICS";
+		return SCOPE_RW;
+	case UI_ERROR_DEV_MODE_OEM_LOCK:
+		*name = "DEV_MODE_OEM_LOCK";
+		return SCOPE_RW;
+	case UI_ERROR_COUNT:
+		*name = "COUNT";
+		return SCOPE_SKIP;
+	}
+	*name = "UNKNOWN";
+	return SCOPE_BOTH;
+}
+
 static bool g_verbose;
 static bool g_battery_low;
 static vb2_error_t g_load_kernel_rv = VB2_SUCCESS;
@@ -371,6 +431,47 @@ static void validate_recovery_disk_step1_low_bat(struct ui_context *ui,
 	g_battery_low = false;
 }
 
+static void validate_error_boxes(struct vb2_context *ctx,
+				 enum ui_scope pass_scope,
+				 const char *pass_name,
+				 const char *locale_code,
+				 unsigned int *total_cases,
+				 unsigned int *failed_cases)
+{
+	enum ui_screen base_screen = pass_scope == SCOPE_RO ?
+					     UI_SCREEN_RECOVERY_SELECT :
+					     UI_SCREEN_DEVELOPER_MODE;
+	struct ui_context ui = { 0 };
+	char label[128];
+	vb2_error_t rv;
+
+	snprintf(label, sizeof(label), "%s/%s/errors/init",
+		 pass_name, locale_code);
+	begin_case(label);
+	rv = ui_init_context(&ui, ctx, base_screen);
+	if (!end_case(rv, total_cases, failed_cases)) {
+		cleanup_ui_context(&ui);
+		return;
+	}
+
+	for (enum ui_error code = UI_ERROR_NONE + 1; code < UI_ERROR_COUNT;
+	     code++) {
+		const char *err_name = NULL;
+
+		if (!(get_error_info(code, &err_name) & pass_scope))
+			continue;
+
+		snprintf(label, sizeof(label), "%s/%s/error/%s",
+			 pass_name, locale_code, err_name);
+		begin_case(label);
+		ui.state->error_code = code;
+		rv = ui_display(&ui, NULL);
+		end_case(rv, total_cases, failed_cases);
+	}
+
+	cleanup_ui_context(&ui);
+}
+
 static void validate_pass_for_locale(struct vb2_context *ctx,
 				     enum ui_scope pass_scope,
 				     const char *pass_name,
@@ -437,6 +538,9 @@ static void validate_pass_for_locale(struct vb2_context *ctx,
 		}
 		cleanup_ui_context(&ui);
 	}
+
+	validate_error_boxes(ctx, pass_scope, pass_name, locale->code,
+			     total_cases, failed_cases);
 }
 
 static void usage(const char *prog)
