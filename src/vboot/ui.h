@@ -1387,6 +1387,15 @@ vb2_error_t ui_draw_menu_items(const struct ui_menu *menu,
 			       int32_t *out_focused_item_y);
 
 /*
+ * Draw the battery icon at the top-right corner of the screen.
+ *
+ * @param battery	Battery status.
+ *
+ * @return VB2_SUCCESS on success, non-zero on error.
+ */
+vb2_error_t ui_draw_battery(const struct ui_battery *battery);
+
+/*
  * Default drawing function.
  *
  * @param ui		UI context.

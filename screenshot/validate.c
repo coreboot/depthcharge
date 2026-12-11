@@ -472,6 +472,48 @@ static void validate_error_boxes(struct vb2_context *ctx,
 	cleanup_ui_context(&ui);
 }
 
+static void validate_battery_states(struct vb2_context *ctx,
+				    enum ui_screen base_screen,
+				    bool allow_missing,
+				    unsigned int *total_cases,
+				    unsigned int *failed_cases)
+{
+	struct ui_context ui = { 0 };
+	char label[128];
+	vb2_error_t rv;
+
+	begin_case("battery/init");
+	rv = ui_init_context(&ui, ctx, base_screen);
+	if (rv == VB2_SUCCESS)
+		rv = ui_display(&ui, NULL);
+	if (!end_case(rv, total_cases, failed_cases)) {
+		cleanup_ui_context(&ui);
+		return;
+	}
+
+	for (int charging = 0; charging <= 1; charging++) {
+		for (uint32_t level = 0; level <= 100; level++) {
+			const struct ui_battery battery = {
+				.present = true,
+				.level = level,
+				.charging = charging,
+			};
+
+			snprintf(label, sizeof(label),
+				 "battery/charging=%d,level=%u",
+				 charging, level);
+			begin_case(label);
+			rv = ui_draw_battery(&battery);
+			if (allow_missing &&
+			    rv == VB2_ERROR_UI_MISSING_IMAGE)
+				rv = VB2_SUCCESS;
+			end_case(rv, total_cases, failed_cases);
+		}
+	}
+
+	cleanup_ui_context(&ui);
+}
+
 static void validate_pass_for_locale(struct vb2_context *ctx,
 				     enum ui_scope pass_scope,
 				     const char *pass_name,
@@ -573,6 +615,7 @@ int main(int argc, char *argv[])
 	uint32_t locales_checked = 0;
 	unsigned int total_cases = 0;
 	unsigned int failed_cases = 0;
+	bool checked_battery = false;
 
 	for (int i = 1; i < argc; i++) {
 		if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) {
@@ -660,6 +703,12 @@ int main(int argc, char *argv[])
 		validate_pass_for_locale(ctx, SCOPE_RW, "rw", locale,
 					 all_screens, num_screens,
 					 &total_cases, &failed_cases);
+		if (!checked_battery) {
+			validate_battery_states(ctx, UI_SCREEN_DEVELOPER_MODE,
+						skip_ro_screens, &total_cases,
+						&failed_cases);
+			checked_battery = true;
+		}
 	}
 
 	screenshot_archive_clear_cache();

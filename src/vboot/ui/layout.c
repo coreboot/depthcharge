@@ -1750,7 +1750,7 @@ static vb2_error_t ui_draw_sub_menu(struct ui_context *ui,
  *
  * @return VB2_SUCCESS on success, non-zero on error.
  */
-static vb2_error_t ui_draw_battery(const struct ui_battery *battery)
+vb2_error_t ui_draw_battery(const struct ui_battery *battery)
 {
 	const struct ui_battery_icon *icon = ui_battery_get_icon(battery);
 	const int32_t x_center = UI_SCALE - UI_BATTERY_MARGIN_RIGHT -
