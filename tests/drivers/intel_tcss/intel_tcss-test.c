@@ -37,9 +37,15 @@ _Static_assert(offsetof(__typeof__(test_type_c), ports) ==
 static uint8_t mock_mux_state;
 static int mock_ufp;
 static int mock_dbg_acc;
+static int mock_can_enable_udc;
 static bool mock_port_connected;
 static int mock_ipc_count;
 static uint32_t mock_last_req;
+
+int vboot_can_enable_udc(void)
+{
+	return mock_can_enable_udc;
+}
 
 void usb_register_init_callback(UsbCallbackData *to_register)
 {
@@ -129,6 +135,7 @@ static int setup(void **state)
 	mock_port_connected = false;
 	mock_ufp = 0;
 	mock_dbg_acc = 0;
+	mock_can_enable_udc = 1;
 	mock_ipc_count = 0;
 	mock_last_req = 0;
 	return 0;
@@ -215,6 +222,43 @@ static void test_dr_swap_from_boot_connected_port(void **state)
 	ASSERT_NO_IPC();
 }
 
+static void test_udc_disabled_clears_ufp_and_dbg_acc(void **state)
+{
+	mock_can_enable_udc = 0;
+	mock_mux_state = USB_PD_MUX_USB_ENABLED;
+	mock_ufp = 1;
+	mock_dbg_acc = 1;
+	mock_port_connected = false;
+
+	/* CONN IPC must force ufp=0 and dbg_acc=0 when UDC is disabled. */
+	poll_once();
+	ASSERT_CONN_IPC(0);
+	assert_int_equal(GET_TCSS_CD_FIELD(ACC, mock_last_req), 0);
+
+	/* Steady state with EC still reporting ufp=1 must not thrash DISC/CONN. */
+	mock_port_connected = true;
+	poll_once();
+	ASSERT_NO_IPC();
+}
+
+static void test_udc_enabled_preserves_ufp_and_dbg_acc(void **state)
+{
+	mock_can_enable_udc = 1;
+	mock_mux_state = USB_PD_MUX_USB_ENABLED;
+	mock_ufp = 1;
+	mock_dbg_acc = 1;
+	mock_port_connected = false;
+
+	/* CONN IPC preserves ufp=1 and dbg_acc=1 when UDC is allowed. */
+	poll_once();
+	ASSERT_CONN_IPC(1);
+	assert_int_equal(GET_TCSS_CD_FIELD(ACC, mock_last_req), 1);
+
+	mock_port_connected = true;
+	poll_once();
+	ASSERT_NO_IPC();
+}
+
 int main(void)
 {
 	const struct CMUnitTest tests[] = {
@@ -223,6 +267,10 @@ int main(void)
 			test_dr_swap_port_stays_connected_after_disc, setup),
 		cmocka_unit_test_setup(
 			test_dr_swap_from_boot_connected_port, setup),
+		cmocka_unit_test_setup(
+			test_udc_disabled_clears_ufp_and_dbg_acc, setup),
+		cmocka_unit_test_setup(
+			test_udc_enabled_preserves_ufp_and_dbg_acc, setup),
 	};
 
 	return cmocka_run_group_tests(tests, NULL, NULL);

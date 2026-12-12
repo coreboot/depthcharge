@@ -15,6 +15,7 @@
 #include "drivers/bus/usb/intel_tcss.h"
 #include "drivers/bus/usb/usb.h"
 #include "drivers/soc/intel_pmc.h"
+#include "vboot/stages.h"
 
 #if CONFIG(DRIVER_USB_INTEL_TCSS_DEBUG)
 #define debug(msg, args...)	printf("%s: " msg, __func__, ##args)
@@ -194,6 +195,15 @@ static int update_all_tcss_ports_states(void)
 			if (r < 0) {
 				error("port C%d: pd_control failed\n", ec_port);
 				return -1;
+			}
+			/*
+			 * Override UFP and debug accessory flags to 0 if UDC
+			 * is disallowed by vboot policy, before role_changed
+			 * tracking so tcss_port_ufp stays in sync.
+			 */
+			if (!vboot_can_enable_udc()) {
+				ufp = 0;
+				dbg_acc = 0;
 			}
 			/* Disconnect first if PD data role changed. */
 			role_changed = tcss_ufp_valid[ec_port] &&
