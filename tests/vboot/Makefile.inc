@@ -31,7 +31,7 @@ secdata_tpm-test-mocks += TlclWrite TlclRead TlclForceClear \
 	timestamp_mix_in_randomness
 
 stages-test-srcs += tests/vboot/stages-test.c
-stages-test-mocks += vb2ex_commit_data vb2api_fail
+stages-test-mocks += vb2ex_commit_data vb2api_fail vb2api_gbb_get_flags
 stages-test-config += CONFIG_DRIVER_TPM_GOOGLE=1
 
 ui-test-common-srcs += tests/mocks/diag/health_info.c

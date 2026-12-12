@@ -26,6 +26,7 @@ int vboot_check_enable_usb(void);
 int vboot_in_recovery(void);
 int vboot_in_manual_recovery(void);
 int vboot_in_developer(void);
+int vboot_can_enable_udc(void);
 
 /*
  * Select, load, and boot the kernel.

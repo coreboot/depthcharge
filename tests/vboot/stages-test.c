@@ -52,6 +52,11 @@ void vb2api_fail(struct vb2_context *ctx, uint8_t reason, uint8_t subcode)
 	function_called();
 }
 
+vb2_gbb_flags_t vb2api_gbb_get_flags(struct vb2_context *ctx)
+{
+	return mock_type(vb2_gbb_flags_t);
+}
+
 /* Test functions */
 
 static inline void run_cleanup(CleanupType types)
@@ -116,6 +121,47 @@ static void test_cleanup_func_on_handoff_lock_tpm_fail(void **state)
 	expect_fail_and_reboot(run_cleanup(CleanupOnHandoff));
 }
 
+static void test_can_enable_udc_not_in_dev(void **state)
+{
+	struct vb2_context *ctx = vboot_get_context();
+	ctx->nvdata[VBNV_DEV_FLAGS_OFFSET] |= VBNV_DEV_ENABLE_UDC;
+	assert_int_equal(vboot_can_enable_udc(), 0);
+}
+
+static void test_can_enable_udc_dev_no_flags(void **state)
+{
+	struct vb2_context *ctx = vboot_get_context();
+	ctx->flags |= VB2_CONTEXT_DEVELOPER_MODE;
+	will_return(vb2api_gbb_get_flags, 0);
+	assert_int_equal(vboot_can_enable_udc(), 0);
+}
+
+static void test_can_enable_udc_dev_gbb_flag(void **state)
+{
+	struct vb2_context *ctx = vboot_get_context();
+	ctx->flags |= VB2_CONTEXT_DEVELOPER_MODE;
+	will_return(vb2api_gbb_get_flags, VB2_GBB_FLAG_ENABLE_UDC);
+	assert_int_equal(vboot_can_enable_udc(), 1);
+}
+
+static void test_can_enable_udc_dev_vbnv_flag(void **state)
+{
+	struct vb2_context *ctx = vboot_get_context();
+	ctx->flags |= VB2_CONTEXT_DEVELOPER_MODE;
+	will_return(vb2api_gbb_get_flags, 0);
+	ctx->nvdata[VBNV_DEV_FLAGS_OFFSET] |= VBNV_DEV_ENABLE_UDC;
+	assert_int_equal(vboot_can_enable_udc(), 1);
+}
+
+static void test_can_enable_udc_dev_both_flags(void **state)
+{
+	struct vb2_context *ctx = vboot_get_context();
+	ctx->flags |= VB2_CONTEXT_DEVELOPER_MODE;
+	will_return(vb2api_gbb_get_flags, VB2_GBB_FLAG_ENABLE_UDC);
+	ctx->nvdata[VBNV_DEV_FLAGS_OFFSET] |= VBNV_DEV_ENABLE_UDC;
+	assert_int_equal(vboot_can_enable_udc(), 1);
+}
+
 #define STAGES_TEST(test_function_name) \
 	cmocka_unit_test_setup(test_function_name, setup)
 
@@ -130,6 +176,11 @@ int main(void)
 		STAGES_TEST(test_cleanup_func_on_handoff_disable_tpm_fail),
 		STAGES_TEST(test_cleanup_func_on_handoff_lock_tpm),
 		STAGES_TEST(test_cleanup_func_on_handoff_lock_tpm_fail),
+		STAGES_TEST(test_can_enable_udc_not_in_dev),
+		STAGES_TEST(test_can_enable_udc_dev_no_flags),
+		STAGES_TEST(test_can_enable_udc_dev_gbb_flag),
+		STAGES_TEST(test_can_enable_udc_dev_vbnv_flag),
+		STAGES_TEST(test_can_enable_udc_dev_both_flags),
 	};
 
 	return cmocka_run_group_tests(tests, NULL, NULL);

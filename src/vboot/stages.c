@@ -63,6 +63,38 @@ int vboot_in_developer(void)
 	return !!(vboot_get_context()->flags & VB2_CONTEXT_DEVELOPER_MODE);
 }
 
+/*
+ * Matches VB2_NV_OFFS_DEV and VB2_NV_DEV_FLAG_UDC in vboot_reference
+ * (identical in VBNV v1 and v2 layouts).
+ */
+#define VBNV_DEV_FLAGS_OFFSET	4
+#define VBNV_DEV_ENABLE_UDC	0x40
+
+static int vbnv_udc_enable_flag(const struct vb2_context *ctx)
+{
+	return !!(ctx->nvdata[VBNV_DEV_FLAGS_OFFSET] & VBNV_DEV_ENABLE_UDC);
+}
+
+/* Check if it is okay to enable USB Device Controller (UDC). */
+int vboot_can_enable_udc(void)
+{
+	struct vb2_context *ctx;
+
+	/* Always disable if not in developer mode */
+	if (!vboot_in_developer())
+		return 0;
+
+	ctx = vboot_get_context();
+	/* Enable if GBB flag is set */
+	if (vb2api_gbb_get_flags(ctx) & VB2_GBB_FLAG_ENABLE_UDC)
+		return 1;
+	/* Enable if VBNV flag is set */
+	if (vbnv_udc_enable_flag(ctx))
+		return 1;
+	/* Otherwise disable */
+	return 0;
+}
+
 int vboot_check_wipe_memory(void)
 {
 	if (vboot_get_context()->boot_mode != VB2_BOOT_MODE_NORMAL)
