@@ -934,13 +934,23 @@ int cros_ec_locate_pdc_chip(uint8_t port, struct ec_response_locate_chip *r)
 	return cros_ec_locate_chip(EC_CHIP_TYPE_PDC, port, r);
 }
 
-int cros_ec_pd_chip_info(int port, int renew, struct ec_response_pd_chip_info_v2 *r)
+static int pd_chip_info(int port, int renew, bool v2,
+			struct ec_response_pd_chip_info_v2 *r)
 {
-	int ret;
 	const struct ec_params_pd_chip_info p = {
 		.port = port,
 		.live = renew,
 	};
+
+	if (v2)
+		return ec_cmd_pd_chip_info_v2(cros_ec_get(), &p, r);
+	return ec_cmd_pd_chip_info(cros_ec_get(), &p,
+				   (struct ec_response_pd_chip_info *)r);
+}
+
+int cros_ec_pd_chip_info(int port, int renew, struct ec_response_pd_chip_info_v2 *r)
+{
+	int ret;
 
 	/*
 	 * Check if EC_CMD_PD_CHIP_INFO(v2) is supported,
@@ -952,13 +962,7 @@ int cros_ec_pd_chip_info(int port, int renew, struct ec_response_pd_chip_info_v2
 	if (ret < 0)
 		return ret;
 
-	if (ret)
-		ret = ec_cmd_pd_chip_info_v2(cros_ec_get(), &p, r);
-	else
-		ret = ec_cmd_pd_chip_info(cros_ec_get(), &p,
-					  (struct ec_response_pd_chip_info *)r);
-
-	return ret;
+	return pd_chip_info(port, renew, ret > 0, r);
 }
 
 int cros_ec_get_usb_pd_mux_info(int port, uint8_t *mux_state)
@@ -1056,6 +1060,14 @@ static int ec_init(CrosEc *me)
 	return 0;
 }
 
+/*
+ * Bound EC_CMD_PD_CHIP_INFO retries on EC_RES_BUSY while the EC finishes
+ * PDC driver init/error-recovery (e.g., 4s ping timeout + recovery after
+ * ecrst).
+ */
+#define PD_CHIP_INFO_BUSY_TIMEOUT_US (7000 * USECS_PER_MSEC)
+#define PD_CHIP_INFO_BUSY_DELAY_MS 200
+
 /**
  * Probe EC to gather chip info that require FW update
  */
@@ -1063,7 +1075,8 @@ void cros_ec_probe_aux_fw_chips(void)
 {
 	CrosEc *cros_ec = cros_ec_get();
 	struct ec_response_usb_pd_ports usb_pd_ports_r;
-	struct ec_response_pd_chip_info_v2 pd_chip_r = {0};
+	uint64_t start;
+	int v2_supported;
 	int ret;
 	uint8_t i;
 	CrosEcAuxfwChipInfo *chip;
@@ -1078,17 +1091,44 @@ void cros_ec_probe_aux_fw_chips(void)
 		printf("%s: Cannot resolve # of USB PD ports\n", __func__);
 		return;
 	}
+	if (!usb_pd_ports_r.num_ports)
+		return;
+
+	v2_supported = cros_ec_cmd_version_supported(EC_CMD_PD_CHIP_INFO, 2);
+	if (v2_supported < 0) {
+		printf("%s: Cannot query PD_CHIP_INFO version\n", __func__);
+		return;
+	}
+
+	/*
+	 * Share one bounded retry deadline across all ports because EC PDC
+	 * threads initialize concurrently.
+	 */
+	start = timer_us(0);
 
 	/*
 	 * Iterate through the number of ports, get PD chip info,
 	 * and get the VbootAuxfw operations for that chip.
 	 */
 	for (i = 0; i < usb_pd_ports_r.num_ports; i++) {
-		ret = cros_ec_pd_chip_info(i, 0, &pd_chip_r);
+		struct ec_response_pd_chip_info_v2 pd_chip_r = {0};
+		bool retried = false;
+
+		while (1) {
+			ret = pd_chip_info(i, 0, v2_supported > 0, &pd_chip_r);
+			if (ret != -EC_RES_BUSY ||
+			    timer_us(start) >= PD_CHIP_INFO_BUSY_TIMEOUT_US)
+				break;
+			retried = true;
+			mdelay(PD_CHIP_INFO_BUSY_DELAY_MS);
+		}
 		if (ret < 0) {
 			printf("%s: Cannot get PD port%d info - %d\n", __func__, i, ret);
 			continue;
 		}
+		if (retried)
+			printf("%s: PD port%d ready after %llu ms\n", __func__, i,
+			       timer_us(start) / USECS_PER_MSEC);
 
 		list_for_each(chip, ec_aux_fw_chip_list, list_node)
 		{
