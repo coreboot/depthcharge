@@ -280,6 +280,11 @@ static void display_setup(void)
 	list_insert_after(&dev.list_node, &cleanup_funcs);
 }
 
+static bool board_boot_in_no_battery_mode(void)
+{
+	return lib_sysinfo.boot_mode == CB_BOOT_MODE_NO_BATTERY;
+}
+
 static int board_setup(void)
 {
 	/*
@@ -327,6 +332,11 @@ static int board_setup(void)
 	if (lib_sysinfo.has_serial_console) {
 		commandline_append("earlycon console=ttyMSM0,115200");
 		printf("Calypso: adding `earlycon console=ttyMSM0,115200` to kernel cmdline\n");
+	}
+
+	if (board_boot_in_no_battery_mode()) {
+		commandline_append("cpufreq.default_governor=powersave");
+		printf("Calypso: Overriding CPU Governor\n");
 	}
 
 	return 0;
