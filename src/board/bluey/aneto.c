@@ -15,6 +15,8 @@
 
 #include <libpayload.h>
 #include "base/fw_config.h"
+#include "base/init_funcs.h"
+#include "drivers/input/mkbp/keymatrix.h"
 #include "drivers/soc/x1p42100.h"
 #include "variant.h"
 
@@ -52,3 +54,19 @@ bool variant_ufs_supported(void)
 
 	return false;
 }
+
+static int aneto_keymatrix_fixup(void)
+{
+	if (mkbp_keymatrix.rows > 4 && mkbp_keymatrix.cols > 12) {
+		/*
+		 * Horus 2.1 places Delete (0x006f) at (row 2, col 12) instead
+		 * of the standard v4.0 location at (row 4, col 11).
+		 */
+		mkbp_keymatrix.scancodes[2][12] = 0x006f;
+		mkbp_keymatrix.scancodes[4][11] = 0xffff;
+	}
+
+	return 0;
+}
+
+INIT_FUNC(aneto_keymatrix_fixup);
