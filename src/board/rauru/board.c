@@ -59,6 +59,87 @@ static struct device_tree_fixup reserve_framebuffer_fixup = {
 	.fixup = fix_device_tree,
 };
 
+/*
+ * The kernel DT keeps the secure CMA region (secure-region@a3000000) small
+ * enough to end at or below 0xd0000000, where RO firmware on shipped devices
+ * loads the kernel buffer in recovery mode. RO cannot be updated, so RW
+ * firmware that moved CONFIG_KERNEL_START up enlarges the region at boot.
+ */
+#define SECURE_REGION_BASE	0xa3000000ULL
+/* Kernel CMA areas must be aligned to the pageblock size (up to 4 MiB). */
+#define CMA_ALIGNMENT		(4 * MiB)
+
+_Static_assert(CONFIG_RAURU_SECURE_REGION_SIZE % CMA_ALIGNMENT == 0,
+	       "Secure region size is not CMA aligned");
+_Static_assert(CONFIG_RAURU_SECURE_REGION_SIZE == 0 ||
+	       SECURE_REGION_BASE + CONFIG_RAURU_SECURE_REGION_SIZE <=
+	       CONFIG_KERNEL_START,
+	       "Secure region overlaps the kernel buffer");
+
+static bool node_has_prop(const struct device_tree_node *node,
+			  const char *name)
+{
+	struct device_tree_property *prop;
+
+	list_for_each(prop, node->properties, list_node) {
+		if (!strcmp(prop->prop.name, name))
+			return true;
+	}
+	return false;
+}
+
+static int resize_secure_region(struct device_tree_fixup *fixup,
+				struct device_tree *tree)
+{
+	static const char *const path[] = {"reserved-memory",
+					   "secure-region@a3000000", NULL};
+	struct device_tree_node *node;
+	struct device_tree_region regions[2];
+	uint32_t addr_cells, size_cells;
+	uint64_t addr, size;
+
+	node = dt_find_node(tree->root, path, &addr_cells, &size_cells,
+			    /* create */ 0);
+	if (!node)
+		return 0;
+
+	/*
+	 * Growing an idle reusable CMA pool costs nothing, but growing a
+	 * no-map carveout (e.g. the ChromeOS one) would lose that RAM.
+	 */
+	if (!node_has_prop(node, "reusable") || node_has_prop(node, "no-map")) {
+		printf("%s: not a reusable CMA region, not resized\n", __func__);
+		return 0;
+	}
+
+	if (dt_read_reg_prop(node, addr_cells, size_cells, regions,
+			     ARRAY_SIZE(regions)) != 1) {
+		printf("%s: unexpected reg, not resized\n", __func__);
+		return 0;
+	}
+
+	addr = regions[0].addr;
+	size = MAX(regions[0].size, (uint64_t)CONFIG_RAURU_SECURE_REGION_SIZE);
+	if (size == regions[0].size)
+		return 0;
+
+	if (addr + size > CONFIG_KERNEL_START) {
+		printf("%s: would overlap the kernel buffer, not resized\n",
+		       __func__);
+		return 0;
+	}
+
+	dt_add_reg_prop(node, &addr, &size, 1, addr_cells, size_cells);
+	printf("%s: [%#llx, %#llx)\n", __func__, (unsigned long long)addr,
+	       (unsigned long long)(addr + size));
+
+	return 0;
+}
+
+static struct device_tree_fixup secure_region_fixup = {
+	.fixup = resize_secure_region,
+};
+
 static int tpm_irq_status(void)
 {
 	static GpioOps *tpm_int;
@@ -257,6 +338,9 @@ static int board_setup(void)
 		   Free tag storage when MTE is disabled. */
 		memory_free_tag_storage();
 	}
+
+	if (CONFIG_RAURU_SECURE_REGION_SIZE)
+		list_insert_after(&secure_region_fixup.list_node, &device_tree_fixups);
 
 	return 0;
 }

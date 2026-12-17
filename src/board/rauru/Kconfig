@@ -1,0 +1,20 @@
+## SPDX-License-Identifier: GPL-2.0-only
+
+config RAURU_SECURE_REGION_SIZE
+	hex "Size of the secure CMA region passed to the kernel"
+	default 0x0
+	help
+	  If non-zero, depthcharge grows the secure CMA region
+	  (reserved-memory/secure-region@a3000000) in the kernel device tree
+	  to at least this size before booting. Only a reusable CMA region is
+	  resized (a no-map carveout is left alone), it is never shrunk, and
+	  it is skipped if it would end above CONFIG_KERNEL_START.
+
+	  RO firmware on shipped devices loads the kernel buffer at
+	  0xd0000000, so the static device tree must keep a region that ends
+	  there. Only enable this together with a CONFIG_KERNEL_START that is
+	  at or above 0xa3000000 + this size.
+
+	  The size must be a multiple of the kernel CMA alignment (the
+	  pageblock size, at most 4 MiB), otherwise the kernel cannot use
+	  the region. Both rules are checked at build time.

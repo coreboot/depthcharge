@@ -78,6 +78,9 @@ endif
 if BOARD_DIR = "skywalker"
 source "src/board/skywalker/Kconfig"
 endif
+if BOARD_DIR = "rauru"
+source "src/board/rauru/Kconfig"
+endif
 if BOARD_DIR = "adlrvp"
 source "src/board/adlrvp/Kconfig"
 endif
