@@ -1429,8 +1429,9 @@ static int rtl8152_send(NetDevice *net_dev, void *buf, uint16_t len)
 	memcpy(msg, tx_desc, sizeof(tx_desc));
 	memcpy(msg + sizeof(tx_desc), buf, len);
 
-	return (usb_dev->controller->bulk(r8152_dev->bulk_out,
-					  len + sizeof(tx_desc), msg, 0)
+	return (usb_dev->controller->bulk_timeout(r8152_dev->bulk_out,
+						  len + sizeof(tx_desc), msg,
+						  USB_ETH_BULK_POLL_TIMEOUT_US)
 		< 0);
 }
 

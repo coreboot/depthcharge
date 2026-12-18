@@ -364,11 +364,12 @@ enum {
 #define RX_PKT_SIZE		1518
 
 /*
- * It was tested that 8K-32K TCP window range gives optimum transfer rates for multiple
- * r8152 dongles in USB2 mode including the one embedded in Servo v4p1. 32K-64K range
- * was optimal in USB3 mode. 32K value is enough for both, USB2 and USB3.
+ * RTL8153/RTL8153B share a 32 KiB SRAM FIFO between RX and TX. Keep the TCP
+ * receive window below that limit (accounting for per-frame protocol headers,
+ * rx_desc, and alignment overhead) so RX bursts during polling pauses cannot
+ * starve TX credits and deadlock Bulk OUT behind Bulk IN.
  */
-#define R8152_RECV_WINDOW	32768
+#define R8152_RECV_WINDOW	16384
 
 typedef struct R8152Dev {
 	NetDevice net_dev;
