@@ -37,7 +37,11 @@
 #include <vboot_api.h>
 
 #include "fastboot/fastboot.h"
+#if CONFIG(UI_CHROMEOS_STYLE)
+#include "vboot/ui/style_chromeos.h"
+#else
 #include "vboot/ui/style_android.h"
+#endif
 
 #define _UI_PRINT(fmt, args...) printf("%s: " fmt, __func__, ##args)
 #define UI_INFO(...) _UI_PRINT(__VA_ARGS__)
@@ -132,8 +136,8 @@ enum ui_screen {
 	UI_SCREEN_RECOVERY_BROKEN			= 0x110,
 	/* Advanced options; deprecated in b/551743258 */
 	UI_SCREEN_DEPRECATED_ADVANCED_OPTIONS		= 0x120,
-	/* Language selection; deprecated in b/551743258 */
-	UI_SCREEN_DEPRECATED_LANGUAGE_SELECT		= 0x130,
+	/* Language selection screen */
+	UI_SCREEN_LANGUAGE_SELECT			= 0x130,
 	/* Debug info */
 	UI_SCREEN_DEBUG_INFO				= 0x140,
 	/* Firmware log */
@@ -333,6 +337,8 @@ enum ui_menu_item_type {
 enum ui_menu_item_flag {
 	/* Bitmap is stored in generic archive (UI_ARCHIVE_GENERIC). */
 	UI_MENU_ITEM_FLAG_GENERIC_ARCHIVE	= 1 << 0,
+	/* Do not draw trailing arrow on H3 buttons. */
+	UI_MENU_ITEM_FLAG_NO_ARROW		= 1 << 1,
 };
 
 /* Menu item. */
@@ -416,6 +422,11 @@ struct ui_menu_state {
 enum ui_icon_type {
 	UI_ICON_TYPE_NONE = 0,
 	UI_ICON_TYPE_CONSTRUCTION,
+	UI_ICON_TYPE_INFO,
+	UI_ICON_TYPE_ERROR,
+	UI_ICON_TYPE_DEV_MODE,
+	UI_ICON_TYPE_RESTART,
+	UI_ICON_TYPE_STEP,
 };
 
 /* List of description files. */
@@ -431,6 +442,10 @@ struct ui_screen_info {
 	const char *name;
 	/* Icon type */
 	enum ui_icon_type icon;
+	/* Step number for UI_ICON_TYPE_STEP */
+	int step;
+	/* Total number of steps for UI_ICON_TYPE_STEP */
+	int num_steps;
 	/* File for screen title; required with ui_draw_default(). */
 	const char *title;
 	/* Files for screen descriptions. */
@@ -764,6 +779,17 @@ vb2_error_t ui_load_bitmap(enum ui_archive_type type, const char *file,
 vb2_error_t ui_get_bitmap(const char *image_name, const char *locale_code,
 			  int focused, struct ui_bitmap *bitmap);
 
+/*
+ * Get step icon bitmap.
+ *
+ * @param step		Step number.
+ * @param focused	1 for focused and 0 for non-focused.
+ * @param bitmap	Bitmap struct to be filled.
+ *
+ * @return VB2_SUCCESS on success, non-zero on error.
+ */
+vb2_error_t ui_get_step_icon_bitmap(int step, int focused,
+				    struct ui_bitmap *bitmap);
 
 /*
  * Get character bitmap.

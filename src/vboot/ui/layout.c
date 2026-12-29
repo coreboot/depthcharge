@@ -187,8 +187,14 @@ static vb2_error_t draw_textbox_background(int32_t x, int32_t y,
 	VB2_TRY(ui_draw_rounded_box(x, y, width, height, &ui_color_bg,
 				    0, 0, 0));
 	/* Draw the box. */
-	return ui_draw_rounded_box(x, y, width, height, &ui_color_textbox_bg,
-				   0, UI_BOX_RADIUS, 0);
+	if (CONFIG(UI_CHROMEOS_STYLE))
+		return ui_draw_rounded_box(x, y, width, height, &ui_color_fg,
+					   UI_BOX_BORDER_THICKNESS,
+					   UI_BOX_RADIUS, 0);
+	else
+		return ui_draw_rounded_box(x, y, width, height,
+					   &ui_color_textbox_bg,
+					   0, UI_BOX_RADIUS, 0);
 }
 
 vb2_error_t ui_draw_textbox(const char *str, int32_t *y, int32_t min_lines,
@@ -389,8 +395,10 @@ vb2_error_t ui_get_log_textbox_dimensions(enum ui_screen screen,
 	title_height = ui_get_text_block_height(&bitmap, UI_TITLE_TEXT_HEIGHT,
 						UI_TITLE_TEXT_LINE_HEIGHT);
 	above_textbox_height = UI_MARGIN_TOP + UI_TITLE_MARGIN_TOP +
-		title_height + UI_TITLE_MARGIN_BOTTOM +
-		UI_NAVIGATION_BAR_HEIGHT;
+		title_height + UI_TITLE_MARGIN_BOTTOM;
+	/* On Android, the navigation bar is above the textbox. */
+	if (!CONFIG(UI_CHROMEOS_STYLE))
+		above_textbox_height += UI_NAVIGATION_BAR_HEIGHT;
 
 	VB2_TRY(ui_get_textbox_lines_per_page(above_textbox_height,
 					      lines_per_page));
@@ -618,7 +626,7 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 	}
 
 	/* Warning if we are in recovery and using dev signed keys. */
-	if (!screen->is_fullview)
+	if (!screen->is_fullview && screen->id != UI_SCREEN_LANGUAGE_SELECT)
 		VB2_TRY(ui_draw_dev_signed_warning());
 
 	/*
@@ -627,7 +635,7 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 	 * icon is optional (for example, with an old bmpblk without the battery
 	 * icons), so ignore the error.
 	 */
-	if (ui_draw_battery(&ui->battery))
+	if (!CONFIG(UI_CHROMEOS_STYLE) && ui_draw_battery(&ui->battery))
 		UI_WARN("Drawing battery icon failed\n");
 
 	/* Language dropdown header */
@@ -667,8 +675,8 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 		y += h + UI_TITLE_MARGIN_BOTTOM;
 	}
 
-	/* Navigation bar */
-	if (screen->is_fullview) {
+	/* Navigation bar for Android */
+	if (!CONFIG(UI_CHROMEOS_STYLE) && screen->is_fullview) {
 		VB2_TRY(ui_draw_navigation_bar(state, y));
 		y += UI_NAVIGATION_BAR_HEIGHT;
 	}
@@ -687,6 +695,13 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 		VB2_TRY(screen->draw_menu_items(ui, prev_state));
 	else
 		VB2_TRY(ui_draw_menu_items(ui, menu, prev_state, y));
+
+	/* Navigation bar for ChromeOS */
+	if (CONFIG(UI_CHROMEOS_STYLE) && screen->is_fullview) {
+		const int32_t nav_y = UI_SCALE -
+			(UI_BOX_MARGIN_BOTTOM + UI_NAVIGATION_BAR_HEIGHT) / 2;
+		VB2_TRY(ui_draw_navigation_bar(state, nav_y));
+	}
 
 	return VB2_SUCCESS;
 }

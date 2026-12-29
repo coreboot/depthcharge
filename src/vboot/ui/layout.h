@@ -57,8 +57,8 @@ const char *ui_get_item_locale_code(const struct ui_menu_item *item,
 				    const struct ui_state *state);
 
 /*
- * Style-specific layout hooks implemented by layout_android.c and called by
- * shared layout.c.
+ * Style-specific layout hooks implemented by layout_android.c /
+ * layout_chromeos.c and called by shared layout.c.
  */
 
 /* Get the y-coordinate of the top of the footer. */

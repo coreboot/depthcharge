@@ -24,6 +24,14 @@ config SKIP_UI_DISPLAY
 	  development, or when the display is known to be broken somehow.
 	  THIS SHOULD NOT BE LEFT ON FOR PRODUCTION DEVICES.
 
+config UI_CHROMEOS_STYLE
+	bool "Use ChromeOS-style firmware UI"
+	default n
+	help
+	  Use the ChromeOS-style firmware UI layout and bitmaps instead of
+	  the Android-style UI. Intended for devices whose RO firmware
+	  contains ChromeOS-style bitmaps.
+
 config EC_VBOOT_SUPPORT
 	bool "Enable EC vboot support"
 	default n

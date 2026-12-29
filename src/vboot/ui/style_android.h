@@ -175,6 +175,7 @@
 #define UI_BOX_TEXT_LINE_HEIGHT			24
 #define UI_BOX_PADDING_H			16
 #define UI_BOX_PADDING_V			16
+#define UI_BOX_BORDER_THICKNESS			0
 #define UI_BOX_RADIUS				12
 /* Margin below the textbox in full view */
 #define UI_BOX_MARGIN_BOTTOM			12

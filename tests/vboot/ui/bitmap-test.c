@@ -39,10 +39,24 @@ static void test_ui_get_bitmap(void **state)
 	}
 }
 
+static void test_ui_get_step_icon_bitmap(void **state)
+{
+	struct ui_bitmap bitmap;
+
+	memset(&bitmap, 0, sizeof(bitmap));
+	expect_string(ui_load_bitmap, file, "ic_1.bmp");
+	ASSERT_VB2_SUCCESS(ui_get_step_icon_bitmap(1, 0, &bitmap));
+
+	memset(&bitmap, 0, sizeof(bitmap));
+	expect_string(ui_load_bitmap, file, "ic_2-done.bmp");
+	ASSERT_VB2_SUCCESS(ui_get_step_icon_bitmap(2, 1, &bitmap));
+}
+
 int main(void)
 {
 	const struct CMUnitTest tests[] = {
 		cmocka_unit_test(test_ui_get_bitmap),
+		cmocka_unit_test(test_ui_get_step_icon_bitmap),
 	};
 	return cmocka_run_group_tests(tests, NULL, NULL);
 }

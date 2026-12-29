@@ -396,13 +396,17 @@ vb2_error_t ui_draw_screen_icon(const struct ui_state *state, int32_t *y)
 	const char *icon_file;
 	struct ui_bitmap bitmap;
 
-	if (screen->icon == UI_ICON_TYPE_NONE)
-		return VB2_SUCCESS;
-
 	switch (screen->icon) {
 	case UI_ICON_TYPE_CONSTRUCTION:
 		icon_file = "ic_construction.bmp";
 		break;
+	case UI_ICON_TYPE_NONE:
+	case UI_ICON_TYPE_INFO:
+	case UI_ICON_TYPE_ERROR:
+	case UI_ICON_TYPE_DEV_MODE:
+	case UI_ICON_TYPE_RESTART:
+	case UI_ICON_TYPE_STEP:
+		return VB2_SUCCESS;
 	default:
 		UI_ERROR("Unknown icon type: %d\n", screen->icon);
 		return VB2_ERROR_UI_DRAW_FAILURE;

@@ -12,7 +12,9 @@
 ##
 
 depthcharge-y += archive.c
+ifneq ($(CONFIG_UI_CHROMEOS_STYLE),y)
 depthcharge-y += battery.c
+endif
 depthcharge-y += beep.c
 depthcharge-y += bitmap.c
 
@@ -26,7 +28,11 @@ depthcharge-y += draw.c
 depthcharge-y += fastboot_log.c
 depthcharge-y += input.c
 depthcharge-y += layout.c
+ifeq ($(CONFIG_UI_CHROMEOS_STYLE),y)
+depthcharge-y += layout_chromeos.c
+else
 depthcharge-y += layout_android.c
+endif
 depthcharge-y += log.c
 depthcharge-y += loop.c
 depthcharge-y += menu.c
