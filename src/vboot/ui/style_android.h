@@ -16,7 +16,9 @@
 #define UI_MARGIN_H				72
 
 /* For language dropdown header */
-#define UI_LANG_MARGIN_V			10
+#define UI_LANG_MARGIN_TOP			10
+#define UI_LANG_MARGIN_BOTTOM			10
+#define UI_LANG_BOX_HEIGHT			UI_H2_BUTTON_HEIGHT
 #define UI_LANG_BUTTON_MIN_WIDTH		284
 
 /* For scrollbar */
@@ -58,7 +60,8 @@
 /* For title and descriptions */
 #define UI_TITLE_TEXT_HEIGHT			63
 #define UI_TITLE_TEXT_LINE_HEIGHT		54
-#define UI_TITLE_MARGIN_V			20
+#define UI_TITLE_MARGIN_TOP			20
+#define UI_TITLE_MARGIN_BOTTOM			20
 #define UI_DESC_TEXT_HEIGHT			25
 #define UI_DESC_TEXT_LINE_HEIGHT		28
 #define UI_DESC_TEXT_LINE_SPACING		10

@@ -666,7 +666,7 @@ vb2_error_t ui_draw_language_header(const struct ui_menu *menu,
 	    prev_focused != focused ||
 	    prev_expanded != expanded) {
 		return ui_draw_h2_dropdown(&menu->items[0], state, UI_MARGIN_H,
-					   UI_MARGIN_TOP + UI_LANG_MARGIN_V,
+					   UI_MARGIN_TOP + UI_LANG_MARGIN_TOP,
 					   UI_H2_BUTTON_HEIGHT, focused,
 					   expanded);
 	}
@@ -1190,7 +1190,7 @@ vb2_error_t ui_draw_menu_items(struct ui_context *ui,
 	VB2_TRY(draw_root_menu_items(menu, state, y, &focused_item_y));
 
 	if (has_lang_dropdown && state->menu_state.focused_item == 0)
-		focused_item_y = UI_MARGIN_TOP + UI_LANG_MARGIN_V;
+		focused_item_y = UI_MARGIN_TOP + UI_LANG_MARGIN_TOP;
 
 	if (state->is_sub_menu_active)
 		VB2_TRY(ui_draw_sub_menu(ui, &state->sub_menu_state,

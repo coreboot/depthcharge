@@ -88,7 +88,7 @@ static vb2_error_t ui_draw_dev_signed_warning(void)
 
 	/* Draw the warning above the language dropdown. */
 	const int32_t x = UI_MARGIN_H;
-	const int32_t y = (UI_MARGIN_TOP + UI_LANG_MARGIN_V) / 2;
+	const int32_t y = (UI_MARGIN_TOP + UI_LANG_MARGIN_TOP) / 2;
 
 	VB2_TRY(ui_draw_text("This firmware is developer-signed. "
 			     "MP-signed recovery images will not work!",
@@ -155,6 +155,17 @@ static int count_lines(const char *str)
 	return num_lines;
 }
 
+static vb2_error_t draw_textbox_background(int32_t x, int32_t y,
+					   int32_t width, int32_t height)
+{
+	/* Clear printing area. */
+	VB2_TRY(ui_draw_rounded_box(x, y, width, height, &ui_color_bg,
+				    0, 0, 0));
+	/* Draw the box. */
+	return ui_draw_rounded_box(x, y, width, height, &ui_color_textbox_bg,
+				   0, UI_BOX_RADIUS, 0);
+}
+
 vb2_error_t ui_draw_textbox(const char *str, int32_t *y, int32_t min_lines,
 			    int32_t min_height)
 {
@@ -200,12 +211,11 @@ vb2_error_t ui_draw_textbox(const char *str, int32_t *y, int32_t min_lines,
 	box_height = line_height * num_lines + UI_BOX_PADDING_V * 2;
 	box_height = MAX(box_height, min_height);
 
-	/* Clear printing area. */
-	ui_draw_rounded_box(x, *y, box_width, box_height,
-			    &ui_color_bg, 0, 0, 0);
-	/* Draw the box. */
-	ui_draw_rounded_box(x, *y, box_width, box_height, &ui_color_textbox_bg,
-			    0, UI_BOX_RADIUS, 0);
+	rv = draw_textbox_background(x, *y, box_width, box_height);
+	if (rv) {
+		free(buf);
+		return rv;
+	}
 
 	x += UI_BOX_PADDING_H;
 	*y += UI_BOX_PADDING_V;
@@ -268,12 +278,7 @@ static vb2_error_t ui_draw_auto_wrap_textbox(const char *str, size_t str_len,
 	box_height = line_height * num_lines + UI_BOX_PADDING_V * 2;
 	box_height = MAX(box_height, min_height);
 
-	/* Clear printing area. */
-	ui_draw_rounded_box(x, *y, box_width, box_height,
-			    &ui_color_bg, 0, 0, 0);
-	/* Draw the box. */
-	ui_draw_rounded_box(x, *y, box_width, box_height, &ui_color_textbox_bg,
-			    0, UI_BOX_RADIUS, 0);
+	VB2_TRY(draw_textbox_background(x, *y, box_width, box_height));
 
 	x += UI_BOX_PADDING_H;
 	*y += UI_BOX_PADDING_V;
@@ -358,8 +363,9 @@ vb2_error_t ui_get_log_textbox_dimensions(enum ui_screen screen,
 	/* Log screens use the full view layout. */
 	title_height = ui_get_text_block_height(&bitmap, UI_TITLE_TEXT_HEIGHT,
 						UI_TITLE_TEXT_LINE_HEIGHT);
-	above_textbox_height = UI_MARGIN_TOP + UI_TITLE_MARGIN_V * 2 +
-		title_height + UI_NAVIGATION_BAR_HEIGHT;
+	above_textbox_height = UI_MARGIN_TOP + UI_TITLE_MARGIN_TOP +
+		title_height + UI_TITLE_MARGIN_BOTTOM +
+		UI_NAVIGATION_BAR_HEIGHT;
 
 	VB2_TRY(ui_get_textbox_lines_per_page(above_textbox_height,
 					      lines_per_page));
@@ -580,8 +586,8 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 		 * dropdown at the top remains untouched and does not need to
 		 * be redrawn.
 		 */
-		const int32_t clear_y = UI_MARGIN_TOP + UI_LANG_MARGIN_V +
-			UI_H2_BUTTON_HEIGHT;
+		const int32_t clear_y = UI_MARGIN_TOP + UI_LANG_MARGIN_TOP +
+			UI_LANG_BOX_HEIGHT;
 		VB2_TRY(ui_draw_box(0, clear_y, UI_SCALE, UI_SCALE - clear_y,
 				    &ui_color_bg, 0));
 	}
@@ -617,14 +623,15 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 	x = UI_MARGIN_H;
 	y = UI_MARGIN_TOP;
 	if (has_lang_dropdown)
-		y += UI_LANG_MARGIN_V * 2 + UI_H2_BUTTON_HEIGHT;
+		y += UI_LANG_MARGIN_TOP + UI_LANG_BOX_HEIGHT +
+			UI_LANG_MARGIN_BOTTOM;
 
 	/* Screen icon */
 	VB2_TRY(ui_draw_screen_icon(state, &y));
 
 	/* Title */
 	if (screen->title) {
-		y += UI_TITLE_MARGIN_V;
+		y += UI_TITLE_MARGIN_TOP;
 		VB2_TRY(ui_get_bitmap(screen->title, locale_code, 0, &bitmap));
 		h = ui_get_text_block_height(&bitmap, UI_TITLE_TEXT_HEIGHT,
 					     UI_TITLE_TEXT_LINE_HEIGHT);
@@ -632,7 +639,7 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 				       UI_TITLE_TEXT_HEIGHT *
 				       ui_get_bitmap_num_lines(&bitmap),
 				       PIVOT_H_LEFT | PIVOT_V_CENTER, reverse));
-		y += h + UI_TITLE_MARGIN_V;
+		y += h + UI_TITLE_MARGIN_BOTTOM;
 	}
 
 	/* Navigation bar */
