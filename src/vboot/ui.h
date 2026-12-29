@@ -1158,24 +1158,6 @@ vb2_error_t ui_draw_scrollbar(int32_t begin_x, int32_t begin_y, int32_t total_h,
 			      const struct rgb_color *track_color, int reverse);
 
 /*
- * Draw H1, H2, and H3 buttons; ignore the language dropdown header.
- *
- * @param menu			Menu items.
- * @param state			UI state.
- * @param prev_state		Previous UI state.
- * @param y			Starting y-coordinate of the descriptions.
- * @param out_focused_item_y	Will store the y-coordinate of the menu item
- *				under focus. Must not be NULL.
- *
- * @return VB2_SUCCESS on success, non-zero on error.
- */
-vb2_error_t ui_draw_menu_items(const struct ui_menu *menu,
-			       struct ui_state *state,
-			       const struct ui_state *prev_state,
-			       int32_t y,
-			       int32_t *out_focused_item_y);
-
-/*
  * Draw the battery icon at the top-right corner of the screen.
  *
  * @param battery	Battery status.

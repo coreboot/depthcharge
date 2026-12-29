@@ -26,6 +26,7 @@ depthcharge-y += draw.c
 depthcharge-y += fastboot_log.c
 depthcharge-y += input.c
 depthcharge-y += layout.c
+depthcharge-y += layout_android.c
 depthcharge-y += log.c
 depthcharge-y += loop.c
 depthcharge-y += menu.c

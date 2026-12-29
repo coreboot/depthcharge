@@ -78,6 +78,7 @@ ui-common-srcs += src/vboot/ui/display.c
 ui-common-srcs += src/vboot/ui/draw.c
 ui-common-srcs += src/vboot/ui/fastboot_log.c
 ui-common-srcs += src/vboot/ui/layout.c
+ui-common-srcs += src/vboot/ui/layout_android.c
 ui-common-srcs += src/vboot/ui/log.c
 ui-common-srcs += src/vboot/ui/loop.c
 ui-common-srcs += src/vboot/ui/menu.c

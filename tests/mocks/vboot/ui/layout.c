@@ -16,15 +16,6 @@ vb2_error_t ui_draw_textbox(const char *str, int32_t *y, int32_t min_lines,
 	return VB2_SUCCESS;
 }
 
-vb2_error_t ui_draw_menu_items(const struct ui_menu *menu,
-			       struct ui_state *state,
-			       const struct ui_state *prev_state,
-			       int32_t y,
-			       int32_t *out_focused_item_y)
-{
-	return VB2_SUCCESS;
-}
-
 vb2_error_t ui_draw_desc(const struct ui_desc *desc,
 			 const struct ui_state *state,
 			 int32_t *y)
