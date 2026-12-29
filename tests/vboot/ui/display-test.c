@@ -24,6 +24,12 @@ int cros_ec_set_ap_fw_state(const uint32_t *words, size_t len)
 	return 0;
 }
 
+vb2_error_t ui_draw_error_box(const char *file, const char *url_file,
+			      const struct ui_state *state)
+{
+	return mock_type(vb2_error_t);
+}
+
 #define EXPECT_AP_FW_STATE(...) do { \
 	static const uint32_t _expected[] = { __VA_ARGS__ }; \
 	expect_value(cros_ec_set_ap_fw_state, len, ARRAY_SIZE(_expected)); \
@@ -252,7 +258,7 @@ static void test_display_error_box(void **state)
 	struct ui_state cur, prev;
 
 	init_ui_state(&ui, &cur, &test_recovery_screen, 1);
-	will_return_maybe(ui_get_bitmap, VB2_SUCCESS);
+	will_return_maybe(ui_draw_error_box, VB2_SUCCESS);
 
 	/* Displaying an error box reports the error code in words[3]. */
 	cur.error_code = UI_ERROR_EXTERNAL_BOOT_DISABLED;
@@ -311,7 +317,7 @@ static void test_display_error_box_failure(void **state)
 	cur.error_code = UI_ERROR_DEBUG_LOG;
 	EXPECT_AP_FW_STATE(UI_SCREEN_RECOVERY_SELECT, UI_MENU_ITEM_REC_DISK,
 			   UI_MENU_ITEM_NONE, UI_ERROR_DEBUG_LOG);
-	will_return(ui_get_bitmap, VB2_ERROR_UI_MISSING_IMAGE);
+	will_return(ui_draw_error_box, VB2_ERROR_UI_MISSING_IMAGE);
 	assert_int_equal(ui_display(&ui, NULL), VB2_ERROR_UI_MISSING_IMAGE);
 }
 

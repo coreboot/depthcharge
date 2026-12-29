@@ -18,7 +18,6 @@ battery-test-config += CONFIG_DRIVER_EC_CROS=1
 
 display-test-srcs += tests/vboot/ui/display-test.c
 display-test-srcs += src/vboot/ui/display.c
-display-test-srcs += tests/mocks/vboot/ui/bitmap.c
 display-test-srcs += tests/mocks/vboot/ui/layout.c
 display-test-srcs += tests/stubs/vboot/ui/draw.c
 display-test-config += CONFIG_DRIVER_EC_CROS=1

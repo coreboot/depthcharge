@@ -979,36 +979,17 @@ vb2_error_t ui_draw_h_line(int32_t x, int32_t y,
 /* layout.c */
 
 /*
- * Get the width of an H1 button, based on its text width.
+ * Draw an error dialog box centered on the screen.
  *
- * @param item			Menu item.
- * @param state			UI state.
- * @param button_width		Button width to be calculated.
- *
- * @return VB2_SUCCESS on success, non-zero on error.
- */
-vb2_error_t ui_get_h1_button_width(const struct ui_menu_item *item,
-				   const struct ui_state *state,
-				   int32_t *button_width);
-
-/*
- * Draw an H1 button.
- *
- * Menu item should specify either .file or .name for button text.
- *
- * @param item		Menu item.
+ * @param file		Localized bitmap filename of the error message.
+ * @param url_file	Optional generic bitmap filename of the help URL,
+ *			or NULL.
  * @param state		UI state.
- * @param x		x-coordinate of the top-left corner.
- * @param y		y-coordinate of the top-left corner.
- * @param height	Height of the button.
- * @param focused	1 for focused and 0 for non-focused.
  *
  * @return VB2_SUCCESS on success, non-zero on error.
  */
-vb2_error_t ui_draw_h1_button(const struct ui_menu_item *item,
-			      const struct ui_state *state,
-			      int32_t x, int32_t y, int32_t height,
-			      int focused);
+vb2_error_t ui_draw_error_box(const char *file, const char *url_file,
+			      const struct ui_state *state);
 
 /*
  * Get the width of the navigation bar of the full view layout.
