@@ -53,6 +53,25 @@
 	.items = a,			\
 })
 
+#if CONFIG(UI_CHROMEOS_STYLE)
+#define LANGUAGE_SELECT_ITEM ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_LANGUAGE_SELECT,		\
+	.name = "Language selection",			\
+	.get_file = get_language_file,			\
+	.type = UI_MENU_ITEM_TYPE_LANGUAGE,		\
+	.flags = UI_MENU_ITEM_FLAG_GENERIC_ARCHIVE,	\
+	.target = UI_SCREEN_LANGUAGE_SELECT,		\
+})
+
+#define ADVANCED_OPTIONS_ITEM ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_ADVANCED_OPTIONS,		\
+	.name = "Advanced options",			\
+	.file = "btn_adv_options.bmp",			\
+	.type = UI_MENU_ITEM_TYPE_H3,			\
+	.icon_file = "ic_settings.bmp",			\
+	.target = UI_SCREEN_ADVANCED_OPTIONS,		\
+})
+#else
 #define LANGUAGE_SELECT_ITEM ((struct ui_menu_item){	\
 	.id = UI_MENU_ITEM_LANGUAGE_SELECT,		\
 	.name = "Language selection",			\
@@ -63,11 +82,22 @@
 	.get_sub_menu = get_language_menu,		\
 })
 
+#define ADVANCED_OPTIONS_ITEM ((struct ui_menu_item){	\
+	.id = UI_MENU_ITEM_ADVANCED_OPTIONS,		\
+	.name = "Advanced options",			\
+	.file = "btn_adv_options.bmp",			\
+	.type = UI_MENU_ITEM_TYPE_H2_DROPDOWN,		\
+	.sub_menu = &advanced_options_menu,		\
+})
+#endif
+
 #define BACK_ITEM ((struct ui_menu_item){	\
 	.id = UI_MENU_ITEM_BACK,		\
 	.name = "Back",				\
 	.file = "btn_back.bmp",			\
-	.type = UI_MENU_ITEM_TYPE_H3,		\
+	.type = CONFIG(UI_CHROMEOS_STYLE) ?	\
+		UI_MENU_ITEM_TYPE_H1 :		\
+		UI_MENU_ITEM_TYPE_H3,		\
 	.action = ui_screen_back,		\
 })
 
@@ -76,14 +106,6 @@
 	.name = "Next",						\
 	.file = "btn_next.bmp",					\
 	.target = (target_screen),				\
-})
-
-#define ADVANCED_OPTIONS_ITEM ((struct ui_menu_item){	\
-	.id = UI_MENU_ITEM_ADVANCED_OPTIONS,		\
-	.name = "Advanced options",			\
-	.file = "btn_adv_options.bmp",			\
-	.type = UI_MENU_ITEM_TYPE_H2_DROPDOWN,		\
-	.sub_menu = &advanced_options_menu,		\
 })
 
 /* Action that will power off the device. */
@@ -96,8 +118,9 @@ static vb2_error_t power_off_action(struct ui_context *ui)
 	.id = UI_MENU_ITEM_POWER_OFF,		\
 	.name = "Power off",			\
 	.file = "btn_power_off.bmp",		\
-	.type = UI_MENU_ITEM_TYPE_H3,	\
+	.type = UI_MENU_ITEM_TYPE_H3,		\
 	.icon_file = "ic_power.bmp",		\
+	.flags = UI_MENU_ITEM_FLAG_NO_ARROW,	\
 	.action = power_off_action,		\
 })
 
@@ -447,16 +470,23 @@ static const struct ui_screen_info firmware_sync_screen = {
 };
 
 /******************************************************************************/
-/* Language sub-menu */
+/*
+ * Language selection
+ *
+ * In ChromeOS-style UI, language selection is a separate screen
+ * (UI_SCREEN_LANGUAGE_SELECT). In Android-style UI, it is a sub-menu.
+ */
 
 static vb2_error_t language_menu_init(struct ui_context *ui)
 {
-	struct ui_menu_state *ms = &ui->state->sub_menu_state;
+	struct ui_menu_state *ms = ui_active_menu_state(ui->state);
 	const struct ui_menu *menu = ms->menu;
 
 	if (!menu || menu->num_items == 0) {
 		UI_ERROR("ERROR: No language menu items found\n");
-		return VB2_REQUEST_UI_CONTINUE;
+		if (ui->state->is_sub_menu_active)
+			return VB2_REQUEST_UI_CONTINUE;
+		return ui_screen_back(ui);
 	}
 	if (ui->state->locale && ui->state->locale->id < menu->num_items) {
 		ms->focused_item = ui->state->locale->id;
@@ -471,13 +501,8 @@ static vb2_error_t language_menu_init(struct ui_context *ui)
 static vb2_error_t language_select_action(struct ui_context *ui)
 {
 	vb2_error_t rv;
-	const struct ui_menu_state *ms = &ui->state->sub_menu_state;
+	const struct ui_menu_state *ms = ui_active_menu_state(ui->state);
 	uint32_t locale_id = ms->focused_item;
-
-	if (!ui->state->is_sub_menu_active) {
-		UI_ERROR("ERROR: Language sub-menu is not active; ignoring\n");
-		return VB2_REQUEST_UI_CONTINUE;
-	}
 
 	VB2_TRY(ui_get_locale_info(locale_id, &ui->state->locale));
 	UI_INFO("Locale changed to %u\n", locale_id);
@@ -491,7 +516,9 @@ static vb2_error_t language_select_action(struct ui_context *ui)
 	if (rv && !(ui->ctx->flags & VB2_CONTEXT_RECOVERY_MODE))
 		return rv;
 
-	return ui_menu_close_sub_menu(ui);
+	if (ui->state->is_sub_menu_active)
+		return ui_menu_close_sub_menu(ui);
+	return ui_screen_back(ui);
 }
 
 #define LANGUAGE_FILE_FORMAT "language_%s.bmp"
@@ -550,14 +577,33 @@ static const struct ui_menu *get_language_menu(struct ui_context *ui)
 
 	ui->language_menu.num_items = num_locales;
 	ui->language_menu.items = items;
-	ui->language_menu.init = language_menu_init;
+	if (!CONFIG(UI_CHROMEOS_STYLE))
+		ui->language_menu.init = language_menu_init;
 	return &ui->language_menu;
 }
 
+#if CONFIG(UI_CHROMEOS_STYLE)
+static const struct ui_screen_info language_select_screen = {
+	.id = UI_SCREEN_LANGUAGE_SELECT,
+	.name = "Language selection",
+	.init = language_menu_init,
+	.get_menu = get_language_menu,
+	.mesg = "Language selection",
+};
+#endif
+
 /******************************************************************************/
-/* Advanced options sub-menu */
+/*
+ * Advanced options
+ *
+ * In ChromeOS-style UI, advanced options is a separate screen
+ * (UI_SCREEN_ADVANCED_OPTIONS). In Android-style UI, it is a sub-menu.
+ */
 
 enum {
+#if CONFIG(UI_CHROMEOS_STYLE)
+	ADVANCED_OPTIONS_ITEM_LANGUAGE_SELECT,
+#endif
 	ADVANCED_OPTIONS_ITEM_DEVELOPER_MODE,
 	ADVANCED_OPTIONS_ITEM_DEBUG_INFO,
 	ADVANCED_OPTIONS_ITEM_ENTER_FASTBOOT,
@@ -640,6 +686,9 @@ vb2_error_t ui_developer_mode_enter_fwshell_action(struct ui_context *ui)
 }
 
 static const struct ui_menu_item adv_options_items[] = {
+#if CONFIG(UI_CHROMEOS_STYLE)
+	[ADVANCED_OPTIONS_ITEM_LANGUAGE_SELECT] = LANGUAGE_SELECT_ITEM,
+#endif
 	[ADVANCED_OPTIONS_ITEM_DEVELOPER_MODE] = {
 		.id = UI_MENU_ITEM_ADV_UNLOCK_BOOTLOADER,
 		.name = "Unlock bootloader",
@@ -682,13 +731,28 @@ static const struct ui_menu_item adv_options_items[] = {
 		.file = "btn_firmware_shell.bmp",
 		.action = ui_developer_mode_enter_fwshell_action,
 	},
+#if CONFIG(UI_CHROMEOS_STYLE)
+	BACK_ITEM,
+	POWER_OFF_ITEM,
+#endif
 };
 
+#if CONFIG(UI_CHROMEOS_STYLE)
+static const struct ui_screen_info advanced_options_screen = {
+	.id = UI_SCREEN_ADVANCED_OPTIONS,
+	.name = "Advanced options",
+	.title = "adv_options_title.bmp",
+	.menu = UI_MENU(adv_options_items),
+	.init = advanced_options_menu_init,
+	.mesg = "Advanced options\n",
+};
+#else
 static const struct ui_menu advanced_options_menu = {
 	.num_items = ARRAY_SIZE(adv_options_items),
 	.items = adv_options_items,
 	.init = advanced_options_menu_init,
 };
+#endif
 
 /******************************************************************************/
 /* UI_SCREEN_RECOVERY_BROKEN */
@@ -708,6 +772,7 @@ static const struct ui_menu_item broken_items[] = {
 static const struct ui_screen_info broken_screen = {
 	.id = UI_SCREEN_RECOVERY_BROKEN,
 	.name = "Recover broken device",
+	.icon = UI_ICON_TYPE_INFO,
 	.title = "broken_title.bmp",
 	.desc = UI_DESC(broken_desc),
 	.menu = UI_MENU(broken_items),
@@ -1078,6 +1143,7 @@ static const struct ui_menu_item recovery_to_dev_items[] = {
 static const struct ui_screen_info recovery_to_dev_screen = {
 	.id = UI_SCREEN_RECOVERY_TO_DEV,
 	.name = "Transition to developer mode",
+	.icon = UI_ICON_TYPE_INFO,
 	.title = "rec_to_dev_title.bmp",
 	.menu = UI_MENU(recovery_to_dev_items),
 	.draw_desc = draw_recovery_to_dev_desc,
@@ -1296,6 +1362,7 @@ static const struct ui_menu_item recovery_select_items[] = {
 static const struct ui_screen_info recovery_select_screen = {
 	.id = UI_SCREEN_RECOVERY_SELECT,
 	.name = "Recovery method selection",
+	.icon = UI_ICON_TYPE_INFO,
 	.title = "rec_sel_title.bmp",
 	.desc = UI_DESC(recovery_select_desc),
 	.menu = UI_MENU(recovery_select_items),
@@ -1332,14 +1399,22 @@ static vb2_error_t draw_recovery_disk_step1_desc(
 static const struct ui_menu_item recovery_disk_step1_items[] = {
 	LANGUAGE_SELECT_ITEM,
 	NEXT_ITEM(UI_SCREEN_RECOVERY_DISK_STEP2),
+#if CONFIG(UI_CHROMEOS_STYLE)
+	BACK_ITEM,
+	ADVANCED_OPTIONS_ITEM,
+#else
 	ADVANCED_OPTIONS_ITEM,
 	BACK_ITEM,
+#endif
 	POWER_OFF_ITEM,
 };
 
 static const struct ui_screen_info recovery_disk_step1_screen = {
 	.id = UI_SCREEN_RECOVERY_DISK_STEP1,
 	.name = "Disk recovery step 1",
+	.icon = UI_ICON_TYPE_STEP,
+	.step = 1,
+	.num_steps = 2,
 	.title = "rec_disk_step1_title.bmp",
 	.menu = UI_MENU(recovery_disk_step1_items),
 	.draw_desc = draw_recovery_disk_step1_desc,
@@ -1368,6 +1443,9 @@ static const struct ui_menu_item recovery_disk_step2_items[] = {
 static const struct ui_screen_info recovery_disk_step2_screen = {
 	.id = UI_SCREEN_RECOVERY_DISK_STEP2,
 	.name = "Disk recovery step 2",
+	.icon = UI_ICON_TYPE_STEP,
+	.step = 2,
+	.num_steps = 2,
 	.title = "rec_disk_step2_title.bmp",
 	.desc = UI_DESC(recovery_disk_step2_desc),
 	.menu = UI_MENU(recovery_disk_step2_items),
@@ -1395,6 +1473,9 @@ static const struct ui_menu_item recovery_invalid_items[] = {
 static const struct ui_screen_info recovery_invalid_screen = {
 	.id = UI_SCREEN_RECOVERY_INVALID,
 	.name = "Recovery invalid disk",
+	.icon = UI_ICON_TYPE_STEP,
+	.step = -2,
+	.num_steps = 2,
 	.title = "rec_invalid_title.bmp",
 	.desc = UI_DESC(recovery_invalid_desc),
 	.menu = UI_MENU(recovery_invalid_items),
@@ -1420,6 +1501,9 @@ static const struct ui_menu_item recovery_rollback_error_items[] = {
 static const struct ui_screen_info recovery_rollback_error_screen = {
 	.id = UI_SCREEN_RECOVERY_ROLLBACK_ERROR,
 	.name = "Recovery rollback error",
+	.icon = UI_ICON_TYPE_STEP,
+	.step = -2,
+	.num_steps = 2,
 	.title = "rec_rollback_error_title.bmp",
 	.desc = UI_DESC(recovery_rollback_error_desc),
 	.menu = UI_MENU(recovery_rollback_error_items),
@@ -1681,6 +1765,7 @@ static const struct ui_menu_item developer_mode_items[] = {
 static const struct ui_screen_info developer_mode_screen = {
 	.id = UI_SCREEN_DEVELOPER_MODE,
 	.name = "Developer mode",
+	.icon = UI_ICON_TYPE_DEV_MODE,
 	.title = "dev_title.bmp",
 	.menu = UI_MENU(developer_mode_items),
 	.init = developer_mode_init,
@@ -1758,6 +1843,7 @@ static const struct ui_menu_item developer_to_norm_items[] = {
 static const struct ui_screen_info developer_to_norm_screen = {
 	.id = UI_SCREEN_DEVELOPER_TO_NORM,
 	.name = "Transition to normal mode",
+	.icon = UI_ICON_TYPE_RESTART,
 	.title = "dev_to_norm_title.bmp",
 	.desc = UI_DESC(developer_to_norm_desc),
 	.menu = UI_MENU(developer_to_norm_items),
@@ -1862,6 +1948,7 @@ static vb2_error_t developer_invalid_disk_init(struct ui_context *ui)
 static const struct ui_screen_info developer_invalid_disk_screen = {
 	.id = UI_SCREEN_DEVELOPER_INVALID_DISK,
 	.name = "Invalid external disk in dev mode",
+	.icon = UI_ICON_TYPE_ERROR,
 	.title = "dev_invalid_disk_title.bmp",
 	.desc = UI_DESC(developer_invalid_disk_desc),
 	.menu = UI_MENU(developer_invalid_disk_items),
@@ -1880,8 +1967,13 @@ static const struct ui_menu_item developer_select_altfw_items_before[] = {
 };
 
 static const struct ui_menu_item developer_select_altfw_items_after[] = {
+#if CONFIG(UI_CHROMEOS_STYLE)
+	BACK_ITEM,
+	ADVANCED_OPTIONS_ITEM,
+#else
 	ADVANCED_OPTIONS_ITEM,
 	BACK_ITEM,
+#endif
 	POWER_OFF_ITEM,
 };
 
@@ -2028,7 +2120,9 @@ static const struct ui_menu *get_bootloader_menu(struct ui_context *ui)
 		items[i] = (struct ui_menu_item){
 			.id = UI_MENU_ITEM_ALTFW_BASE + node->seqnum,
 			.name = name,
-			.type = UI_MENU_ITEM_TYPE_LIST,
+			.type = CONFIG(UI_CHROMEOS_STYLE) ?
+				UI_MENU_ITEM_TYPE_H1 :
+				UI_MENU_ITEM_TYPE_LIST,
 			.action = developer_boot_altfw_id_action,
 		};
 		i++;
@@ -2163,6 +2257,7 @@ static const struct ui_menu_item diagnostics_items[] = {
 static const struct ui_screen_info diagnostics_screen = {
 	.id = UI_SCREEN_DIAGNOSTICS,
 	.name = "Diagnostic tools",
+	.icon = UI_ICON_TYPE_INFO,
 	.title = "diag_menu_title.bmp",
 	.desc = UI_DESC(diagnostics_desc),
 	.menu = UI_MENU(diagnostics_items),
@@ -2480,6 +2575,10 @@ static const struct ui_screen_info diagnostics_memory_full_screen = {
 static const struct ui_screen_info *const screens[] = {
 	&firmware_sync_screen,
 	&broken_screen,
+#if CONFIG(UI_CHROMEOS_STYLE)
+	&language_select_screen,
+	&advanced_options_screen,
+#endif
 	&debug_info_screen,
 	&firmware_log_screen,
 	&fastboot_screen,

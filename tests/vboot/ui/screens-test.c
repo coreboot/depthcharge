@@ -116,9 +116,25 @@ static void test_bootloader_menu_item_ids(void **state)
 			 UI_MENU_ITEM_ALTFW_BASE + 1);
 	assert_int_equal(bootloader_menu->items[2].id,
 			 UI_MENU_ITEM_ALTFW_BASE + 2);
-	assert_int_equal(bootloader_menu->items[3].id,
-			 UI_MENU_ITEM_ADVANCED_OPTIONS);
-	assert_int_equal(bootloader_menu->items[4].id, UI_MENU_ITEM_BACK);
+	if (CONFIG(UI_CHROMEOS_STYLE)) {
+		assert_int_equal(bootloader_menu->items[1].type,
+				 UI_MENU_ITEM_TYPE_H1);
+		assert_int_equal(bootloader_menu->items[2].type,
+				 UI_MENU_ITEM_TYPE_H1);
+		assert_int_equal(bootloader_menu->items[3].id,
+				 UI_MENU_ITEM_BACK);
+		assert_int_equal(bootloader_menu->items[4].id,
+				 UI_MENU_ITEM_ADVANCED_OPTIONS);
+	} else {
+		assert_int_equal(bootloader_menu->items[1].type,
+				 UI_MENU_ITEM_TYPE_LIST);
+		assert_int_equal(bootloader_menu->items[2].type,
+				 UI_MENU_ITEM_TYPE_LIST);
+		assert_int_equal(bootloader_menu->items[3].id,
+				 UI_MENU_ITEM_ADVANCED_OPTIONS);
+		assert_int_equal(bootloader_menu->items[4].id,
+				 UI_MENU_ITEM_BACK);
+	}
 	assert_int_equal(bootloader_menu->items[5].id, UI_MENU_ITEM_POWER_OFF);
 }
 

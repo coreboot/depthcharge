@@ -6,13 +6,17 @@ tests-y += load_kernel-test
 tests-y += secdata_tpm-test
 tests-y += stages-test
 tests-y += ui-broken-test
+tests-y += ui-broken-chromeos-test
 tests-y += ui-broken-detachable-test
 tests-y += ui-manual-test
+tests-y += ui-manual-chromeos-test
 tests-y += ui-manual-detachable-test
 tests-y += ui-manual-chromebox-test
 tests-y += ui-developer-test
+tests-y += ui-developer-chromeos-test
 tests-y += ui-developer-detachable-test
 tests-y += ui-diagnostic-test
+tests-y += ui-diagnostic-chromeos-test
 
 load_kernel-test-srcs += tests/stubs/base/timestamp.c
 load_kernel-test-srcs += tests/vboot/load_kernel-test.c
@@ -82,6 +86,16 @@ ui-test-common-mocks += vb2api_enable_developer_mode
 ui-test-common-mocks += vb2api_disable_developer_mode
 ui-test-common-mocks += vb2api_get_dev_default_boot_target
 
+# Copy an existing UI test into a ChromeOS-style variant.
+# $1 - source test name
+# $2 - ChromeOS variant test name
+define _copy-chromeos-ui-test
+$(call copy-test,$(1),$(2))
+$(2)-srcs := $$(filter-out src/vboot/ui/battery.c, $$($(2)-srcs))
+$(2)-config += CONFIG_UI_CHROMEOS_STYLE=1
+endef
+copy-chromeos-ui-test = $(eval $(call _copy-chromeos-ui-test,$(strip $(1)),$(strip $(2))))
+
 # ui-broken-test
 $(call copy-test,ui-test-common,ui-broken-test)
 ui-broken-test-srcs += tests/vboot/ui-broken-test.c
@@ -89,6 +103,8 @@ ui-broken-test-srcs += src/vboot/ui.c
 ui-broken-test-srcs := $(filter-out tests/mocks/libpayload/cbmem_console.c, \
 	$(ui-broken-test-srcs))
 ui-broken-test-mocks += console_remove_output_driver havekey getchar
+
+$(call copy-chromeos-ui-test,ui-broken-test,ui-broken-chromeos-test)
 
 $(call copy-test,ui-broken-test,ui-broken-detachable-test)
 ui-broken-detachable-test-config += CONFIG_DETACHABLE=1
@@ -100,6 +116,8 @@ ui-manual-test-srcs += src/vboot/ui.c
 ui-manual-test-srcs := $(filter-out tests/mocks/vboot/ui/archive.c, \
 	$(ui-manual-test-srcs))
 ui-manual-test-config += CONFIG_PHYSICAL_PRESENCE_KEYBOARD=1
+
+$(call copy-chromeos-ui-test,ui-manual-test,ui-manual-chromeos-test)
 
 $(call copy-test,ui-manual-test,ui-manual-detachable-test)
 ui-manual-detachable-test-config += CONFIG_PHYSICAL_PRESENCE_KEYBOARD=1
@@ -121,6 +139,8 @@ ui-developer-test-srcs += tests/mocks/boot/payload.c
 ui-developer-test-srcs += tests/vboot/ui-developer-test.c
 ui-developer-test-srcs += src/vboot/ui.c
 
+$(call copy-chromeos-ui-test,ui-developer-test,ui-developer-chromeos-test)
+
 $(call copy-test,ui-developer-test,ui-developer-detachable-test)
 ui-developer-detachable-test-config += CONFIG_DETACHABLE=1
 
@@ -135,3 +155,5 @@ ui-diagnostic-test-srcs := $(filter-out \
 	tests/stubs/diag/report.c \
 	tests/stubs/libpayload/cache.c \
 	, $(ui-diagnostic-test-srcs))
+
+$(call copy-chromeos-ui-test,ui-diagnostic-test,ui-diagnostic-chromeos-test)

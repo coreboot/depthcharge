@@ -10,6 +10,7 @@ tests-y += log-test
 tests-y += loop-test
 tests-y += loop-detachable-test
 tests-y += screens-test
+tests-y += screens-chromeos-test
 tests-y += bitmap-test
 
 battery-test-srcs += tests/vboot/ui/battery-test.c
@@ -65,6 +66,8 @@ screens-test-srcs := $(filter-out \
 	, $(screens-test-srcs))
 screens-test-srcs += tests/vboot/ui/screens-test.c
 screens-test-srcs += tests/mocks/boot/payload.c
+
+$(call copy-chromeos-ui-test,screens-test,screens-chromeos-test)
 
 bitmap-test-srcs += tests/vboot/ui/bitmap-test.c
 bitmap-test-srcs += src/vboot/ui/bitmap.c
