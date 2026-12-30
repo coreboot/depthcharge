@@ -557,13 +557,15 @@ static const struct ui_menu *get_language_menu(struct ui_context *ui)
 /******************************************************************************/
 /* Advanced options sub-menu */
 
-#define ADVANCED_OPTIONS_ITEM_DEVELOPER_MODE 0
-#define ADVANCED_OPTIONS_ITEM_DEBUG_INFO 1
-#define ADVANCED_OPTIONS_ITEM_ENTER_FASTBOOT 2
-#define ADVANCED_OPTIONS_ITEM_FIRMWARE_LOG 3
-#define ADVANCED_OPTIONS_ITEM_LAUNCH_DIAGNOSTICS 4
-#define ADVANCED_OPTIONS_ITEM_INTERNET_RECOVERY 5
-#define ADVANCED_OPTIONS_ITEM_FIRMWARE_SHELL 6
+enum {
+	ADVANCED_OPTIONS_ITEM_DEVELOPER_MODE,
+	ADVANCED_OPTIONS_ITEM_DEBUG_INFO,
+	ADVANCED_OPTIONS_ITEM_ENTER_FASTBOOT,
+	ADVANCED_OPTIONS_ITEM_FIRMWARE_LOG,
+	ADVANCED_OPTIONS_ITEM_LAUNCH_DIAGNOSTICS,
+	ADVANCED_OPTIONS_ITEM_INTERNET_RECOVERY,
+	ADVANCED_OPTIONS_ITEM_FIRMWARE_SHELL,
+};
 
 /* Set VB2_NV_DIAG_REQUEST and reboot. */
 static vb2_error_t launch_diagnostics_action(struct ui_context *ui)
@@ -724,9 +726,11 @@ static const struct ui_screen_info broken_screen = {
 /******************************************************************************/
 /* UI_SCREEN_DEBUG_INFO */
 
-#define DEBUG_INFO_ITEM_PAGE_UP 1
-#define DEBUG_INFO_ITEM_PAGE_DOWN 2
-#define DEBUG_INFO_ITEM_BACK 3
+enum {
+	DEBUG_INFO_ITEM_PAGE_UP = 1,
+	DEBUG_INFO_ITEM_PAGE_DOWN,
+	DEBUG_INFO_ITEM_BACK,
+};
 
 #define DEBUG_INFO_EXTRA_LENGTH 512
 
@@ -854,9 +858,11 @@ static const struct ui_screen_info debug_info_screen = {
 /******************************************************************************/
 /* UI_SCREEN_FIRMWARE_LOG */
 
-#define FIRMWARE_LOG_ITEM_PAGE_UP 1
-#define FIRMWARE_LOG_ITEM_PAGE_DOWN 2
-#define FIRMWARE_LOG_ITEM_BACK 3
+enum {
+	FIRMWARE_LOG_ITEM_PAGE_UP = 1,
+	FIRMWARE_LOG_ITEM_PAGE_DOWN,
+	FIRMWARE_LOG_ITEM_BACK,
+};
 
 static const char *const firmware_log_anchors[] = {
 	"coreboot-",
@@ -917,8 +923,10 @@ static const struct ui_screen_info firmware_log_screen = {
 /******************************************************************************/
 /* UI_SCREEN_RECOVERY_TO_DEV */
 
-#define RECOVERY_TO_DEV_ITEM_CONFIRM 1
-#define RECOVERY_TO_DEV_ITEM_CANCEL 2
+enum {
+	RECOVERY_TO_DEV_ITEM_CONFIRM = 1,
+	RECOVERY_TO_DEV_ITEM_CANCEL,
+};
 
 static vb2_error_t draw_recovery_to_dev_desc(
 	struct ui_context *ui,
@@ -1252,9 +1260,11 @@ static const struct ui_screen_info fastboot_screen = {
 /******************************************************************************/
 /* UI_SCREEN_RECOVERY_SELECT */
 
-#define RECOVERY_SELECT_ITEM_EXTERNAL_DISK 1
-#define RECOVERY_SELECT_ITEM_INTERNET 2
-#define RECOVERY_SELECT_ITEM_ADVANCED_OPTIONS 3
+enum {
+	RECOVERY_SELECT_ITEM_EXTERNAL_DISK = 1,
+	RECOVERY_SELECT_ITEM_INTERNET,
+	RECOVERY_SELECT_ITEM_ADVANCED_OPTIONS,
+};
 
 vb2_error_t ui_recovery_mode_boot_nbr_action(struct ui_context *ui)
 {
@@ -1422,10 +1432,12 @@ static const struct ui_screen_info recovery_rollback_error_screen = {
 /******************************************************************************/
 /* UI_SCREEN_DEVELOPER_MODE */
 
-#define DEVELOPER_MODE_ITEM_RETURN_TO_SECURE 1
-#define DEVELOPER_MODE_ITEM_BOOT_INTERNAL 2
-#define DEVELOPER_MODE_ITEM_BOOT_EXTERNAL 3
-#define DEVELOPER_MODE_ITEM_SELECT_ALTFW 4
+enum {
+	DEVELOPER_MODE_ITEM_RETURN_TO_SECURE = 1,
+	DEVELOPER_MODE_ITEM_BOOT_INTERNAL,
+	DEVELOPER_MODE_ITEM_BOOT_EXTERNAL,
+	DEVELOPER_MODE_ITEM_SELECT_ALTFW,
+};
 
 static vb2_error_t start_fastboot_if_requested(struct ui_context *ui)
 {
@@ -1685,8 +1697,10 @@ static const struct ui_screen_info developer_mode_screen = {
 /******************************************************************************/
 /* UI_SCREEN_DEVELOPER_TO_NORM */
 
-#define DEVELOPER_TO_NORM_ITEM_LOCK 1
-#define DEVELOPER_TO_NORM_ITEM_CANCEL 2
+enum {
+	DEVELOPER_TO_NORM_ITEM_LOCK = 1,
+	DEVELOPER_TO_NORM_ITEM_CANCEL,
+};
 
 static vb2_error_t developer_to_norm_init(struct ui_context *ui)
 {
@@ -1757,7 +1771,9 @@ static const struct ui_screen_info developer_to_norm_screen = {
 /******************************************************************************/
 /* UI_SCREEN_DEVELOPER_BOOT_EXTERNAL */
 
-#define DEVELOPER_BOOT_EXTERNAL_ITEM_BACK 1
+enum {
+	DEVELOPER_BOOT_EXTERNAL_ITEM_BACK = 1,
+};
 
 static const char *const developer_boot_external_desc[] = {
 	"dev_boot_ext_desc0.bmp",
@@ -1814,7 +1830,9 @@ static const struct ui_screen_info developer_boot_external_screen = {
 /******************************************************************************/
 /* UI_SCREEN_DEVELOPER_INVALID_DISK */
 
-#define DEVELOPER_INVALID_DISK_ITEM_BACK 1
+enum {
+	DEVELOPER_INVALID_DISK_ITEM_BACK = 1,
+};
 
 static const char *const developer_invalid_disk_desc[] = {
 	"dev_invalid_disk_desc0.bmp",
@@ -2038,9 +2056,11 @@ static const struct ui_screen_info developer_select_bootloader_screen = {
 /******************************************************************************/
 /* UI_SCREEN_DIAGNOSTICS */
 
-#define DIAGNOSTICS_ITEM_STORAGE_HEALTH 1
-#define DIAGNOSTICS_ITEM_STORAGE_TEST_SHORT 2
-#define DIAGNOSTICS_ITEM_STORAGE_TEST_EXTENDED 3
+enum {
+	DIAGNOSTICS_ITEM_STORAGE_HEALTH = 1,
+	DIAGNOSTICS_ITEM_STORAGE_TEST_SHORT,
+	DIAGNOSTICS_ITEM_STORAGE_TEST_EXTENDED,
+};
 
 static vb2_error_t diagnostics_init(struct ui_context *ui)
 {
