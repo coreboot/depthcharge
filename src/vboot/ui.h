@@ -1018,17 +1018,20 @@ vb2_error_t ui_draw_error_box(const char *file, const char *url_file,
 			      const struct ui_state *state);
 
 /*
- * Get the width of the navigation bar of the full view layout.
- *
- * The navigation bar is drawn right below the title of a full view screen.
+ * Draw fastboot connection status and serial number.
  *
  * @param state		UI state.
- * @param width		On return, the width of the navigation bar.
+ * @param status_file	Bitmap filename of the fastboot connection status.
+ * @param serial	Fastboot serial string (may be NULL or empty).
+ * @param y		Starting y-coordinate of the description area. On
+ *			return, updated past any status lines drawn in the
+ *			description area.
  *
  * @return VB2_SUCCESS on success, non-zero on error.
  */
-vb2_error_t ui_get_navigation_bar_width(const struct ui_state *state,
-					int32_t *width);
+vb2_error_t ui_draw_fastboot_status(const struct ui_state *state,
+				    const char *status_file,
+				    const char *serial, int32_t *y);
 
 /*
  * Draw screen descriptions.

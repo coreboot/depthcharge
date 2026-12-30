@@ -25,6 +25,13 @@ int32_t ui_get_text_block_height(const struct ui_bitmap *bitmap,
 				 int32_t line_height);
 
 /*
+ * Get the number of leading characters of |text| that fit in |max_width|
+ * when drawn with |height|.
+ */
+vb2_error_t ui_get_fitting_text_len(const char *text, int32_t height,
+				    int32_t max_width, size_t *len);
+
+/*
  * Get the device name from VPD, falling back to HWID or "NOT FOUND".
  *
  * @return Cached device name string.

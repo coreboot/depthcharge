@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 
+#include <assert.h>
 #include <libpayload.h>
 #include <lp_vboot.h>
 
@@ -325,8 +326,8 @@ static vb2_error_t get_navigation_tip_keycaps_width(int i, int32_t *width)
 	return VB2_SUCCESS;
 }
 
-vb2_error_t ui_get_navigation_bar_width(const struct ui_state *state,
-					int32_t *width)
+static vb2_error_t get_navigation_bar_width(const struct ui_state *state,
+					    int32_t *width)
 {
 	const char *locale_code = state->locale->code;
 	struct ui_bitmap bitmap;
@@ -387,6 +388,53 @@ vb2_error_t ui_draw_navigation_bar(const struct ui_state *state, int32_t y)
 			    UI_NAVIGATION_BAR_HEIGHT, &ui_color_bg, reverse));
 
 	return VB2_SUCCESS;
+}
+
+vb2_error_t ui_draw_fastboot_status(const struct ui_state *state,
+				    const char *status_file,
+				    const char *serial, int32_t *y)
+{
+	const char *locale_code = state->locale->code;
+	const int reverse = state->locale->rtl;
+	const uint32_t flags = PIVOT_H_LEFT | PIVOT_V_CENTER;
+	/* The navigation bar is right above the textbox. */
+	const int32_t nav_y = *y - UI_NAVIGATION_BAR_HEIGHT;
+	const int32_t y_center = nav_y + UI_NAVIGATION_BAR_HEIGHT / 2;
+	int32_t x, nav_width;
+	struct ui_bitmap bitmap;
+
+	/*
+	 * Print the connection status on the right of the navigation bar. If
+	 * there is a fastboot serial, print it below the status, so that the
+	 * two lines fit in the remaining width. Both lines are vertically
+	 * centered in the navigation bar together.
+	 */
+	VB2_TRY(get_navigation_bar_width(state, &nav_width));
+	x = UI_MARGIN_H + nav_width + UI_NAVIGATION_BAR_ITEM_SPACING;
+	VB2_TRY(ui_draw_box(x, nav_y, UI_SCALE - UI_MARGIN_H - x,
+			    UI_NAVIGATION_BAR_HEIGHT, &ui_color_bg, reverse));
+	VB2_TRY(ui_get_bitmap(status_file, locale_code, 0, &bitmap));
+	assert(ui_get_bitmap_num_lines(&bitmap) == 1);
+
+	if (serial && *serial) {
+		const int32_t line_height = UI_NAVIGATION_BAR_TEXT_LINE_HEIGHT;
+		size_t serial_len;
+
+		/* Truncate a long serial (e.g. a USB serial number) to fit. */
+		VB2_TRY(ui_get_fitting_text_len(serial, UI_BUTTON_TEXT_HEIGHT,
+						UI_SCALE - UI_MARGIN_H - x,
+						&serial_len));
+		VB2_TRY(ui_draw_bitmap(&bitmap, x, y_center - line_height / 2,
+				       UI_SIZE_AUTO, UI_BUTTON_TEXT_HEIGHT,
+				       flags, reverse));
+		return ui_draw_ntext(serial, serial_len, x,
+				     y_center + line_height / 2,
+				     UI_BUTTON_TEXT_HEIGHT, &ui_color_bg,
+				     &ui_color_fg, flags, reverse);
+	}
+
+	return ui_draw_bitmap(&bitmap, x, y_center, UI_SIZE_AUTO,
+			      UI_BUTTON_TEXT_HEIGHT, flags, reverse);
 }
 
 vb2_error_t ui_draw_screen_icon(const struct ui_state *state, int32_t *y)

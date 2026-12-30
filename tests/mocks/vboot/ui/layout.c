@@ -40,10 +40,10 @@ vb2_error_t ui_draw_default(struct ui_context *ui,
 	return VB2_SUCCESS;
 }
 
-vb2_error_t ui_get_navigation_bar_width(const struct ui_state *state,
-					int32_t *width)
+vb2_error_t ui_draw_fastboot_status(const struct ui_state *state,
+				    const char *status_file,
+				    const char *serial, int32_t *y)
 {
-	*width = 0;
 	return VB2_SUCCESS;
 }
 

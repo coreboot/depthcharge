@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 
+#include <assert.h>
 #include <libpayload.h>
 #include <lp_vboot.h>
 
@@ -339,6 +340,43 @@ vb2_error_t ui_draw_navigation_bar(const struct ui_state *state, int32_t y)
 			UI_SIZE_AUTO, text_height, &ui_color_bg, &ui_color_fg,
 			flags, reverse));
 	}
+
+	return VB2_SUCCESS;
+}
+
+vb2_error_t ui_draw_fastboot_status(const struct ui_state *state,
+				    const char *status_file,
+				    const char *serial, int32_t *y)
+{
+	const char *locale_code = state->locale->code;
+	const int reverse = state->locale->rtl;
+	const int32_t x = UI_MARGIN_H;
+	const int32_t max_width = UI_SCALE - UI_MARGIN_H - x;
+	const uint32_t flags = PIVOT_H_LEFT | PIVOT_V_TOP;
+	struct ui_bitmap bitmap;
+
+	VB2_TRY(ui_draw_box(x, *y, max_width, UI_DESC_TEXT_HEIGHT,
+			    &ui_color_bg, reverse));
+	VB2_TRY(ui_get_bitmap(status_file, locale_code, 0, &bitmap));
+	assert(ui_get_bitmap_num_lines(&bitmap) == 1);
+	VB2_TRY(ui_draw_bitmap(&bitmap, x, *y, UI_SIZE_AUTO,
+			       UI_DESC_TEXT_HEIGHT, flags, reverse));
+	*y += UI_DESC_TEXT_HEIGHT + UI_DESC_TEXT_LINE_SPACING;
+
+	/* Print line with fastboot serial */
+	VB2_TRY(ui_draw_box(x, *y, max_width, UI_BOX_TEXT_HEIGHT,
+			    &ui_color_bg, reverse));
+	if (serial && *serial) {
+		size_t serial_len;
+
+		/* Truncate a long serial (e.g. a USB serial number) to fit. */
+		VB2_TRY(ui_get_fitting_text_len(serial, UI_BOX_TEXT_HEIGHT,
+						max_width, &serial_len));
+		VB2_TRY(ui_draw_ntext(serial, serial_len, x, *y,
+				      UI_BOX_TEXT_HEIGHT, &ui_color_bg,
+				      &ui_color_fg, flags, reverse));
+	}
+	*y += UI_BOX_TEXT_HEIGHT + UI_BOX_TEXT_LINE_SPACING;
 
 	return VB2_SUCCESS;
 }

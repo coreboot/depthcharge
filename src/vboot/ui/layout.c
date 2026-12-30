@@ -32,6 +32,25 @@ int32_t ui_get_text_block_height(const struct ui_bitmap *bitmap,
 		line_height - text_height;
 }
 
+vb2_error_t ui_get_fitting_text_len(const char *text, int32_t height,
+				    int32_t max_width, size_t *len)
+{
+	int32_t width = 0;
+	size_t n;
+
+	for (n = 0; text[n]; n++) {
+		int32_t char_width;
+
+		VB2_TRY(ui_get_ntext_width(&text[n], 1, height, &char_width));
+		if (width + char_width > max_width)
+			break;
+		width += char_width;
+	}
+
+	*len = n;
+	return VB2_SUCCESS;
+}
+
 static const char *get_device_from_vpd(void)
 {
 	static char device[ANDROID_VPD_MAX_BUFFER_SIZE];
