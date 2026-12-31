@@ -433,31 +433,6 @@ vb2_error_t ui_draw_error_box_icon(int32_t box_x, int32_t y, int reverse)
 				     PIVOT_H_CENTER | PIVOT_V_TOP, reverse);
 }
 
-static vb2_error_t get_item_file(const struct ui_menu_item *item,
-				 const struct ui_state *state,
-				 const char **out_file)
-{
-	if (item->get_file) {
-		*out_file = item->get_file(state);
-		if (!*out_file) {
-			UI_ERROR("Menu item <%s>: get_file() returned NULL\n",
-				 item->name ? item->name : "unnamed");
-			return VB2_ERROR_UI_DRAW_FAILURE;
-		}
-	} else {
-		*out_file = item->file;
-	}
-	return VB2_SUCCESS;
-}
-
-static const char *get_item_locale_code(const struct ui_menu_item *item,
-					const struct ui_state *state)
-{
-	if (item->flags & UI_MENU_ITEM_FLAG_GENERIC_ARCHIVE)
-		return NULL;
-	return state->locale->code;
-}
-
 static bool is_menu_item_focused(const struct ui_state *state,
 				 size_t item_index)
 {
@@ -500,7 +475,7 @@ vb2_error_t ui_get_h1_button_width(const struct ui_menu_item *item,
 	struct ui_bitmap bitmap;
 	int32_t text_width;
 
-	VB2_TRY(get_item_file(item, state, &file));
+	VB2_TRY(ui_get_item_file(item, state, &file));
 	if (item->get_width) {
 		VB2_TRY(item->get_width(state, &text_width));
 	} else if (file) {
@@ -533,7 +508,7 @@ vb2_error_t ui_draw_h1_button(const struct ui_menu_item *item,
 	const char *locale_code = state->locale->code;
 	const int reverse = state->locale->rtl;
 
-	VB2_TRY(get_item_file(item, state, &file));
+	VB2_TRY(ui_get_item_file(item, state, &file));
 	const int32_t x_center = x + width / 2;
 	const int32_t y_center = y + height / 2;
 
@@ -576,10 +551,10 @@ static vb2_error_t ui_draw_h2_dropdown(const struct ui_menu_item *item,
 	const int32_t y_center = y + height / 2;
 	const uint32_t flags = PIVOT_H_LEFT | PIVOT_V_CENTER;
 	const char *file;
-	const char *locale_code = get_item_locale_code(item, state);
+	const char *locale_code = ui_get_item_locale_code(item, state);
 	const int reverse = state->locale->rtl;
 
-	VB2_TRY(get_item_file(item, state, &file));
+	VB2_TRY(ui_get_item_file(item, state, &file));
 	if (!file) {
 		UI_ERROR("No dropdown image filename\n");
 		return VB2_ERROR_UI_DRAW_FAILURE;
@@ -692,7 +667,7 @@ static vb2_error_t ui_draw_h3_button(const struct ui_menu_item *item,
 	const char *locale_code = state->locale->code;
 	const int reverse = state->locale->rtl;
 
-	VB2_TRY(get_item_file(item, state, &file));
+	VB2_TRY(ui_get_item_file(item, state, &file));
 	if (!file) {
 		UI_ERROR("No H3 button image filename\n");
 		return VB2_ERROR_UI_DRAW_FAILURE;
@@ -1024,10 +999,10 @@ static vb2_error_t ui_get_sub_menu_width(const struct ui_menu *menu,
 		const struct ui_menu_item *item = &menu->items[i];
 		const char *file;
 		struct ui_bitmap bitmap;
-		const char *locale_code = get_item_locale_code(item, state);
+		const char *locale_code = ui_get_item_locale_code(item, state);
 		int32_t text_width;
 
-		VB2_TRY(get_item_file(item, state, &file));
+		VB2_TRY(ui_get_item_file(item, state, &file));
 		if (!file) {
 			UI_ERROR("Sub-menu item #%zu: no .file\n", i);
 			return VB2_ERROR_UI_DRAW_FAILURE;
@@ -1147,9 +1122,9 @@ static vb2_error_t ui_draw_sub_menu(struct ui_context *ui,
 		int32_t text_y = item_y + item_h / 2;
 		const char *file;
 		struct ui_bitmap bitmap;
-		const char *locale_code = get_item_locale_code(item, state);
+		const char *locale_code = ui_get_item_locale_code(item, state);
 
-		VB2_TRY(get_item_file(item, state, &file));
+		VB2_TRY(ui_get_item_file(item, state, &file));
 		if (!file) {
 			UI_ERROR("Sub-menu item #%zu: no .file\n", i);
 			return VB2_ERROR_UI_DRAW_FAILURE;

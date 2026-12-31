@@ -76,6 +76,31 @@ const char *ui_get_device_name(void)
 	return device;
 }
 
+vb2_error_t ui_get_item_file(const struct ui_menu_item *item,
+			     const struct ui_state *state,
+			     const char **out_file)
+{
+	if (item->get_file) {
+		*out_file = item->get_file(state);
+		if (!*out_file) {
+			UI_ERROR("Menu item <%s>: get_file() returned NULL\n",
+				 item->name ? item->name : "unnamed");
+			return VB2_ERROR_UI_DRAW_FAILURE;
+		}
+	} else {
+		*out_file = item->file;
+	}
+	return VB2_SUCCESS;
+}
+
+const char *ui_get_item_locale_code(const struct ui_menu_item *item,
+				    const struct ui_state *state)
+{
+	if (item->flags & UI_MENU_ITEM_FLAG_GENERIC_ARCHIVE)
+		return NULL;
+	return state->locale->code;
+}
+
 static vb2_error_t ui_draw_dev_signed_warning(void)
 {
 	struct vb2_context *ctx = vboot_get_context();

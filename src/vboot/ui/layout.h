@@ -32,6 +32,31 @@ int32_t ui_get_text_block_height(const struct ui_bitmap *bitmap,
 const char *ui_get_device_name(void);
 
 /*
+ * Get the bitmap filename for a menu item via get_file() or .file.
+ *
+ * @param item		Menu item.
+ * @param state		Current UI state.
+ * @param out_file	Pointer to receive the filename (may be NULL).
+ *
+ * @return VB2_SUCCESS on success, or VB2_ERROR_UI_DRAW_FAILURE if get_file()
+ * returns NULL.
+ */
+vb2_error_t ui_get_item_file(const struct ui_menu_item *item,
+			     const struct ui_state *state,
+			     const char **out_file);
+
+/*
+ * Get the locale code for looking up a menu item's bitmap.
+ *
+ * @param item		Menu item.
+ * @param state		Current UI state.
+ *
+ * @return NULL for generic-archive items, or state->locale->code.
+ */
+const char *ui_get_item_locale_code(const struct ui_menu_item *item,
+				    const struct ui_state *state);
+
+/*
  * Style-specific layout hooks implemented by layout_android.c and called by
  * shared layout.c.
  */
