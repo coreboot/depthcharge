@@ -98,6 +98,11 @@ static const VpdDeviceTreeMap vpd_dt_map[] = {
 #define GPIO_PANEL_BACKLIGHT_EN GPIO(18)
 #define GPIO_PANEL_POWER_ON GPIO(70)
 
+__weak bool variant_support_seamless_display(void)
+{
+	return true;
+}
+
 __weak void variant_display_teardown(void)
 {
 	/* Disable panel power */
@@ -112,6 +117,10 @@ __weak void variant_display_teardown(void)
 /* TODO: Remove it once SMMU issue is fixed */
 static int display_teardown(struct CleanupFunc *cleanup, CleanupType type)
 {
+	/* Avoid display teardown if seamless display is supported */
+	if (variant_support_seamless_display())
+		return 0;
+
 	QcomSpmi *pmic_spmi = new_qcom_spmi(PMIC_CORE_REGISTERS_ADDR,
 			    PMIC_REG_CHAN0_ADDR,
 			    PMIC_REG_LAST_CHAN_ADDR - PMIC_REG_FIRST_CHAN_ADDR);

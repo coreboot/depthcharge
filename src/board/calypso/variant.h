@@ -24,5 +24,11 @@ uintptr_t variant_get_gsc_i2c_base(void);
 bool variant_nvme_supported(void);
 bool variant_ufs_supported(void);
 void variant_display_teardown(void);
+/*
+ * Indicate whether the variant supports a seamless splash screen.
+ * Skip display teardown if supported; otherwise, tear down the
+ * display at OS handoff.
+ */
+bool variant_support_seamless_display(void);
 
 #endif // _BOARD_MENSA_VARIANT_H_

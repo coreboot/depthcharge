@@ -43,3 +43,8 @@ uintptr_t variant_get_gsc_i2c_base()
 {
 	return QUP_SERIAL1_BASE;
 }
+
+bool variant_support_seamless_display(void)
+{
+	return false;
+}
